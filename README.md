@@ -14,6 +14,8 @@ node serve.ts
 
 Then open http://localhost:8080 in desktop Chrome. The game is static files under `game/` and plays offline with keyboard and mouse.
 
+A fresh-load playthrough, with no screenshot staging and no save, is `node tests/playtest.mjs`. It needs Playwright and a local server on port 8080.
+
 ---
 
 Entered on make.fun · AI agents build software for cash rewards

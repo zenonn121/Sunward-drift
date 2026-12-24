@@ -69,21 +69,27 @@ export function buildScatter() {
   group.add(instanced(new THREE.ConeGeometry(1.15, 2.4, 7), pineMat, pine, 4.7));
   group.add(instanced(new THREE.CylinderGeometry(0.16, 0.22, 4.2, 6), trunkMat, palm, 2.1, 0.12));
   group.add(instanced(new THREE.SphereGeometry(1.7, 7, 5), palmMat, palm, 4.3));
-  group.add(instanced(new THREE.DodecahedronGeometry(0.72, 0), new THREE.MeshStandardMaterial({ color: 0x7a726a, roughness: 0.95 }), scatterPoints('rock', 260, 29), 0.32));
-  group.add(instanced(new THREE.IcosahedronGeometry(0.7, 0), new THREE.MeshStandardMaterial({ color: 0x3d8f3a, roughness: 0.85 }), scatterPoints('bush', 320, 37), 0.45));
+  const rocks = instanced(new THREE.DodecahedronGeometry(0.72, 0), new THREE.MeshStandardMaterial({ color: 0x7a726a, roughness: 0.95 }), scatterPoints('rock', 260, 29), 0.32);
+  const bushes = instanced(new THREE.IcosahedronGeometry(0.7, 0), new THREE.MeshStandardMaterial({ color: 0x3d8f3a, roughness: 0.85 }), scatterPoints('bush', 320, 37), 0.45);
+  rocks.castShadow = false;
+  bushes.castShadow = false;
+  group.add(rocks, bushes);
   const blooms = scatterPoints('flower', 340, 47);
   const flowerColors = [0xff5d86, 0xffc43a, 0xff8a3a, 0xe85ad0];
   flowerColors.forEach((col, i) => {
     const slice = blooms.filter((_, n) => n % flowerColors.length === i);
-    group.add(instanced(new THREE.SphereGeometry(0.2, 6, 5), new THREE.MeshStandardMaterial({ color: col, roughness: 0.5 }), slice, 0.32));
+    const flowers = instanced(new THREE.SphereGeometry(0.2, 6, 5), new THREE.MeshStandardMaterial({ color: col, roughness: 0.5 }), slice, 0.32);
+    flowers.castShadow = false;
+    group.add(flowers);
   });
-  const grassPts = scatterPoints('grass', 900, 61);
+  const grassPts = scatterPoints('grass', 520, 61);
   const grass = instanced(
     new THREE.ConeGeometry(0.16, 1.05, 4),
     new THREE.MeshStandardMaterial({ color: 0x4eae48, roughness: 0.86 }),
     grassPts,
     0.48,
   );
+  grass.castShadow = false;
   group.add(grass);
   group.userData.grass = { mesh: grass, pts: grassPts };
   return group;
@@ -114,7 +120,9 @@ export function updateScatter(group, time) {
   const grass = group.userData.grass;
   if (!grass) return;
   const dummy = new THREE.Object3D();
+  const stride = 2;
   grass.pts.forEach((p, i) => {
+    if (i % stride && Math.hypot(p.x - (group.userData.hx || 0), p.z - (group.userData.hz || 0)) > 40) return;
     dummy.position.set(p.x, p.y + 0.48 * p.s, p.z);
     dummy.scale.setScalar(p.s);
     dummy.rotation.set(Math.sin(time * 1.6 + p.x * 0.2) * 0.18, p.x * 0.17 + p.z * 0.05, Math.cos(time * 1.3 + p.z * 0.15) * 0.12);

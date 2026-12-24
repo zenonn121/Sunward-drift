@@ -31,7 +31,14 @@ export function createLife() {
     const b = new THREE.Group();
     const body = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.85, 6), birdMat);
     body.rotation.x = Math.PI / 2;
-    const wing = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.08, 0.55), wingMat);
+    const wingL = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.05, 0.42), wingMat);
+    wingL.position.set(-0.55, 0.05, 0);
+    wingL.rotation.z = 0.45;
+    const wingR = wingL.clone();
+    wingR.position.x = 0.55;
+    wingR.rotation.z = -0.45;
+    const wing = new THREE.Group();
+    wing.add(wingL, wingR);
     b.add(body, wing);
     b.scale.setScalar(2.1);
     root.add(b);
@@ -80,7 +87,7 @@ export function updateLife(life, t, night, hero) {
     const a = t * 0.38 + b.phase;
     b.mesh.position.set(hero.x + Math.cos(a) * b.radius, hero.y + 12 + Math.sin(a * 1.6) * 2.2, hero.z + Math.sin(a) * (b.radius * 0.8));
     b.mesh.rotation.y = -a + Math.PI / 2;
-    b.wing.rotation.z = Math.sin(t * 11 + b.phase) * 0.7;
+    b.wing.rotation.z = Math.sin(t * 11 + b.phase) * 0.55;
     b.mesh.visible = night < 0.55;
   }
   for (let i = 0; i < life.boats.length; i += 1) {

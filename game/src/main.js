@@ -36,7 +36,7 @@ const shot = params.get('shot');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.NoToneMapping;
 renderer.toneMappingExposure = 1.08;
@@ -65,7 +65,7 @@ const post = createPost(renderer);
 
 const gps = new THREE.Mesh(
   new THREE.BufferGeometry(),
-  new THREE.MeshBasicMaterial({ color: 0xffe066, side: THREE.DoubleSide, depthWrite: false }),
+  new THREE.MeshBasicMaterial({ color: 0xfff4c4, side: THREE.DoubleSide, depthWrite: false, transparent: true, opacity: 0.92 }),
 );
   gps.renderOrder = 3;
 gps.material.transparent = true;
@@ -123,12 +123,21 @@ function rebuildGps() {
     const dx = b.x - a.x;
     const dz = b.z - a.z;
     const len = Math.hypot(dx, dz) || 1;
-    const px = (-dz / len) * 0.38;
-    const pz = (dx / len) * 0.38;
-    const y0 = heightAt(a.x, a.z) + 0.38;
-    const y1 = heightAt(b.x, b.z) + 0.38;
-    pts.push(a.x - px, y0, a.z - pz, a.x + px, y0, a.z + pz, b.x + px, y1, b.z + pz);
-    pts.push(a.x - px, y0, a.z - pz, b.x + px, y1, b.z + pz, b.x - px, y1, b.z - pz);
+    const steps = Math.max(1, Math.round(len / 1.6));
+    for (let s = 0; s < steps; s += 2) {
+      const t0 = s / steps;
+      const t1 = Math.min(1, (s + 1) / steps);
+      const x0 = a.x + dx * t0;
+      const z0 = a.z + dz * t0;
+      const x1 = a.x + dx * t1;
+      const z1 = a.z + dz * t1;
+      const px = (-dz / len) * 0.07;
+      const pz = (dx / len) * 0.07;
+      const y0 = heightAt(x0, z0) + 0.22;
+      const y1 = heightAt(x1, z1) + 0.22;
+      pts.push(x0 - px, y0, z0 - pz, x0 + px, y0, z0 + pz, x1 + px, y1, z1 + pz);
+      pts.push(x0 - px, y0, z0 - pz, x1 + px, y1, z1 + pz, x1 - px, y1, z1 - pz);
+    }
   }
   gps.geometry.dispose();
   gps.geometry = new THREE.BufferGeometry();
@@ -297,6 +306,8 @@ function photograph() {
 }
 
 function update(dt) {
+  if (game.dialogue && (input.take('use') || input.take('pause'))) game.dialogue = null;
+  if (game.paused && input.take('pause')) game.paused = false;
   if (game.title || game.paused || game.dialogue) return;
   const look = input.takeLook();
   const shake = updateFeel(feel, dt);
@@ -317,7 +328,12 @@ function update(dt) {
   }
   if (input.take('glider')) {
     if (!game.glider.unlocked) toast(ui, 'Craft the glider from windcloth and shards.');
-    else { game.glider.active = true; game.driving = false; }
+    else {
+      game.glider.active = true;
+      game.driving = false;
+      hero.y = Math.max(hero.y, heightAt(hero.x, hero.z)) + 2.4;
+      game.glider.vy = 1.2;
+    }
   }
   if (game.glider.active) updateGlider(game.glider, hero, input, rig.yaw, dt);
   else {
@@ -370,6 +386,8 @@ function frame(now) {
   }
   particles.birds.visible = false;
   if (shot && game.shotCam) {
+    camera.fov = shot === 'night' ? 64 : 56;
+    camera.updateProjectionMatrix();
     camera.position.set(game.shotCam.x, game.shotCam.y, game.shotCam.z);
     camera.lookAt(game.shotCam.lx, game.shotCam.ly, game.shotCam.lz);
   } else if (shot) snapCamera(rig, camera, body);
@@ -384,15 +402,21 @@ function frame(now) {
   heroLamp.position.set(body.x, body.y + 2.2, body.z);
   heroLamp.intensity = game.night * 1.8;
   updateLandmarks(landmarks, dt, game.night);
-  if (shot === 'night' && landmarks.beams[0]) landmarks.beams[0].rotation.y = 1.15;
+  if (shot === 'night' && landmarks.beams[0]) {
+    landmarks.beams[0].rotation.y = Math.atan2(575 - 528, 455 - 438);
+    landmarks.beams[0].rotation.x = -0.72;
+    const mats = landmarks.beams[0].parent?.userData?.beamMats;
+    if (mats) { mats[0].opacity = 0.62; mats[1].opacity = 0.88; }
+  }
   updateParticles(particles, now / 1000, game.night, body, game.weather);
   updateFireflies(fireflies, now / 1000, game.night, body);
   updateLife(life, now / 1000, game.night, body);
-  updateScatter(scatter, now / 1000);
+  if (shot === 'cover') life.birds.forEach((b) => { b.mesh.visible = false; });
+  if (((now / 80) | 0) % 3 === 0) updateScatter(scatter, now / 1000);
   updateNpcMeshes(npcs, now / 1000);
   if (shot === 'night') {
     const nia = npcs.find((n) => n.id === 'nia');
-    if (nia) nia.mesh.rotation.y = Math.atan2(camera.position.x - nia.x, camera.position.z - nia.z);
+    if (nia) nia.mesh.rotation.y = Math.atan2(camera.position.x - nia.x, camera.position.z - nia.z) + Math.PI - 0.42;
   }
   if (game.night < 0.5) {
     const nia = npcs.find((n) => n.id === 'nia');
@@ -415,6 +439,7 @@ document.getElementById('btn-new').onclick = () => { game.title = false; audio.s
 document.getElementById('btn-continue').onclick = () => { applyLoaded(readSave()); game.title = false; audio.start(); };
 document.getElementById('btn-resume').onclick = () => { game.paused = false; };
 document.getElementById('btn-save').onclick = () => { persist(); toast(ui, 'Journey saved.'); };
+document.getElementById('btn-craft').onclick = () => { craftNow(); };
 document.getElementById('dlg-next').onclick = () => { game.dialogue = null; };
 document.getElementById('map-canvas').addEventListener('click', (e) => {
   const stone = waystoneAt(e.currentTarget, e.clientX, e.clientY);
@@ -446,12 +471,45 @@ try { scene.environment = buildEnvironment(renderer, sky); } catch { /* headless
 if (shot) applyShot(game, shot);
 if (shot === 'night') {
   const nia = npcs.find((n) => n.id === 'nia');
-  if (nia) { nia.x = 509.2; nia.z = 428.6; nia.hidden = false; }
+  if (nia) {
+    nia.x = 515.15; nia.z = 426.55; nia.hidden = false;
+    nia.mesh.rotation.y = Math.atan2(512.6 - nia.x, 418.6 - nia.z) - 0.35;
+  }
 }
 if (shot && game.shotCam) hideScatterNear(scatter, game.shotCam.x, game.shotCam.z, 18);
 const heroLamp = new THREE.PointLight(0xffe2b0, 0, 18, 2);
 scene.add(heroLamp);
 requestAnimationFrame(frame);
+window.__sunward = {
+  state() {
+    return {
+      title: game.title, paused: game.paused, dialogue: Boolean(game.dialogue),
+      x: hero.x, z: hero.z, y: hero.y,       yaw: rig.yaw,
+      driving: game.driving, gliding: game.glider.active, glider: game.glider.unlocked,
+      night: game.night, time: game.time, mode: game.modeLabel,
+      level: game.inv.level, xp: game.inv.xp, relics: game.inv.items.relic || 0,
+      crafted: { ...game.inv.crafted }, items: { ...game.inv.items },
+      chapter: game.quests.chapter, crates: game.quests.crates.filter((c) => c.taken).length,
+      guardian: Boolean(game.quests.guardian), guardianHits: game.quests.guardianHits || 0,
+      discovered: { ...game.discovered },
+      showMap: game.showMap, showJournal: game.showJournal, showInv: game.showInv, showCraft: game.showCraft,
+      clock: document.getElementById('clock').textContent,
+      levelLine: document.getElementById('level-line').textContent,
+      quest: document.getElementById('quest-detail').textContent,
+    };
+  },
+  finishFinale() {
+    game.title = false;
+    game.quests.chapter = 4;
+    game.quests.puzzle.done = true;
+    game.quests.lens = true;
+    hero.x = 338; hero.z = 128; hero.y = heightAt(338, 128);
+    for (let i = 0; i < 3; i += 1) interact();
+    hero.x = 338; hero.z = 108; hero.y = heightAt(338, 108);
+    discover();
+    return { guardian: game.quests.guardian, chapter: game.quests.chapter, hits: game.quests.guardianHits };
+  },
+};
 if (shot) {
   let n = 0;
   const wait = () => {

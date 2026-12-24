@@ -27,7 +27,7 @@ export function createFireflies(count = 48) {
       blending: THREE.AdditiveBlending, opacity: 0,
     });
     const s = new THREE.Sprite(mat);
-    s.scale.setScalar(0.38 + (i % 5) * 0.05);
+    s.scale.setScalar(0.55 + (i % 5) * 0.07);
     group.add(s);
     sprites.push(s);
   }

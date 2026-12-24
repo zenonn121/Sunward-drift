@@ -25,6 +25,10 @@ function midgame(game) {
   game.quests.gears.delivered = true;
 }
 
+function faceToward(x, z, tx, tz, turn = 0) {
+  return Math.atan2(tx - x, tz - z) + turn;
+}
+
 export function applyShot(game, name) {
   game.title = false;
   game.paused = false;
@@ -42,7 +46,7 @@ export function applyShot(game, name) {
     game.rig.yaw = 0.6; game.rig.pitch = 0.38; game.rig.dist = 12;
     game.time = 0.36;
     game.showMap = true;
-    game.showQuests = true;
+    game.showQuests = false;
     game.showJournal = false;
     game.quests.chapter = 2;
     game.quests.active = 'relay';
@@ -58,44 +62,47 @@ export function applyShot(game, name) {
   if (name === 'rover' || name === 'glider') {
     game.glider.active = true;
     game.glider.unlocked = true;
-    game.hero.x = 268; game.hero.z = 236; game.hero.y = heightAt(268, 236) + 18;
-    game.hero.yaw = 0.55;
+    game.hero.x = 268; game.hero.z = 236; game.hero.y = heightAt(268, 236) + 16;
     game.hero.pose = 'glide';
     game.rover.x = 236; game.rover.z = 268; game.rover.y = heightAt(236, 268);
     game.time = 0.72;
     game.quests.chapter = 3;
     game.quests.active = 'relay';
     game.modeLabel = 'Gliding';
+    const cam = { x: 260.2, y: game.hero.y + 3.4, z: 226.4 };
+    game.hero.yaw = faceToward(game.hero.x, game.hero.z, cam.x, cam.z, 0.7);
     game.shotCam = {
-      x: 261, y: heightAt(268, 236) + 20.2, z: 244,
-      lx: 292, ly: heightAt(300, 180) + 8, lz: 188,
+      x: cam.x, y: cam.y, z: cam.z,
+      lx: 270.2, ly: game.hero.y + 1.7, lz: 237.0,
     };
     return;
   }
   if (name === 'night') {
-    game.hero.x = 512.5; game.hero.z = 428; game.hero.y = heightAt(512.5, 428);
-    game.hero.yaw = Math.atan2(510.2 - 512.5, 422.4 - 428);
+    game.hero.x = 513.4; game.hero.z = 426.2; game.hero.y = heightAt(513.4, 426.2);
     game.hero.pose = 'talk';
-    game.rover.x = 506; game.rover.z = 434; game.rover.y = heightAt(506, 434);
+    game.rover.x = 490; game.rover.z = 450; game.rover.y = heightAt(490, 450);
     game.time = 0.90;
     game.quests.active = 'night';
     game.dialogue = { name: 'Nia Vale', text: 'The fireflies only gather after dusk. Stand with me until the lamp steadies.' };
+    const cam = { x: 510.8, y: heightAt(514, 426) + 2.6, z: 414.8 };
+    game.hero.yaw = faceToward(game.hero.x, game.hero.z, cam.x, cam.z, 0.48);
     game.shotCam = {
-      x: 510.2, y: heightAt(514, 428) + 1.95, z: 422.4,
-      lx: 518, ly: heightAt(520, 434) + 3.2, lz: 434,
+      x: cam.x, y: cam.y, z: cam.z,
+      lx: 516.4, ly: heightAt(514, 426) + 4.2, lz: 428.6,
     };
     return;
   }
-  game.hero.x = 198; game.hero.z = 512; game.hero.y = heightAt(198, 512);
-  game.hero.yaw = Math.PI - 0.35;
+  game.hero.x = 199.4; game.hero.z = 511.0; game.hero.y = heightAt(199.4, 511.0);
   game.hero.pose = 'cover';
-  game.rover.x = 203.4; game.rover.z = 510.2; game.rover.y = heightAt(203.4, 510.2);
-  game.rover.yaw = 0.4;
+  game.rover.x = 194.2; game.rover.z = 507.4; game.rover.y = heightAt(194.2, 507.4);
+  game.rover.yaw = -1.9;
   game.time = 0.27;
   game.quests.chapter = 1;
   game.quests.active = 'relay';
+  const cam = { x: 202.6, y: heightAt(200, 500) + 2.05, z: 499.2 };
+  game.hero.yaw = faceToward(game.hero.x, game.hero.z, cam.x, cam.z, 0.5);
   game.shotCam = {
-    x: 194.2, y: heightAt(198, 512) + 2.05, z: 507.2,
-    lx: 222, ly: heightAt(230, 520) + 2.2, lz: 524,
+    x: cam.x, y: cam.y, z: cam.z,
+    lx: 197.6, ly: heightAt(198, 508) + 1.5, lz: 509.2,
   };
 }

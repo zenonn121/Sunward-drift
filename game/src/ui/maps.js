@@ -55,24 +55,31 @@ function field(full) {
 }
 
 function fogMask(state, size) {
+  const cells = Math.ceil(WORLD / 24) + 2;
+  const small = document.createElement('canvas');
+  small.width = cells;
+  small.height = cells;
+  const sctx = small.getContext('2d');
+  const img = sctx.createImageData(cells, cells);
+  for (let z = 0; z < cells; z += 1) {
+    for (let x = 0; x < cells; x += 1) {
+      const i = (z * cells + x) * 4;
+      img.data[i] = 8;
+      img.data[i + 1] = 12;
+      img.data[i + 2] = 18;
+      img.data[i + 3] = state.fog[`${x},${z}`] ? 0 : 220;
+    }
+  }
+  sctx.putImageData(img, 0, 0);
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext('2d');
-  const img = ctx.createImageData(size, size);
-  for (let y = 0; y < size; y += 1) {
-    for (let x = 0; x < size; x += 1) {
-      const wx = (x / (size - 1)) * WORLD;
-      const wz = (y / (size - 1)) * WORLD;
-      const seen = state.fog[`${(wx / 24) | 0},${(wz / 24) | 0}`];
-      const i = (y * size + x) * 4;
-      img.data[i] = 8;
-      img.data[i + 1] = 12;
-      img.data[i + 2] = 18;
-      img.data[i + 3] = seen ? 0 : 210;
-    }
-  }
-  ctx.putImageData(img, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.filter = 'blur(10px)';
+  ctx.drawImage(small, 0, 0, size, size);
+  ctx.filter = 'none';
   return canvas;
 }
 
@@ -86,33 +93,9 @@ export function paintMap(canvas, state, full) {
   ctx.drawImage(field(full), 0, 0, w, h);
 
   if (state.fogEnabled) {
-    const mask = fogMask(state, full ? 192 : 80);
+    const mask = fogMask(state, full ? 1024 : 192);
     ctx.save();
-    ctx.filter = full ? 'blur(7px)' : 'blur(3px)';
-    ctx.drawImage(mask, 0, 0, w, h);
-    ctx.restore();
-    const rim = document.createElement('canvas');
-    rim.width = mask.width;
-    rim.height = mask.height;
-    const rctx = rim.getContext('2d');
-    rctx.drawImage(mask, 0, 0);
-    const rimImg = rctx.getImageData(0, 0, rim.width, rim.height);
-    for (let i = 0; i < rimImg.data.length; i += 4) {
-      const fogged = rimImg.data[i + 3] > 40;
-      rimImg.data[i] = 255;
-      rimImg.data[i + 1] = 214;
-      rimImg.data[i + 2] = 120;
-      rimImg.data[i + 3] = fogged ? 0 : 255;
-    }
-    rctx.putImageData(rimImg, 0, 0);
-    ctx.save();
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.filter = full ? 'blur(5px)' : 'blur(2px)';
-    ctx.globalAlpha = 0.55;
-    ctx.drawImage(rim, 0, 0, w, h);
-    ctx.restore();
-    ctx.save();
-    ctx.filter = full ? 'blur(7px)' : 'blur(3px)';
+    ctx.filter = full ? 'blur(28px)' : 'blur(8px)';
     ctx.drawImage(mask, 0, 0, w, h);
     ctx.restore();
   }

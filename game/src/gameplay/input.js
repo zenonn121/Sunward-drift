@@ -31,12 +31,14 @@ export function createInput(canvas) {
   window.addEventListener('mouseup', () => { dragging = false; });
   window.addEventListener('mousemove', (e) => {
     if (document.pointerLockElement === canvas || dragging) {
-      lookX += e.movementX;
-      lookY += e.movementY;
+      if (Math.abs(e.movementX) < 180 && Math.abs(e.movementY) < 180) {
+        lookX += e.movementX;
+        lookY += e.movementY;
+      }
     }
   });
   canvas.addEventListener('wheel', (e) => { wheel += e.deltaY; e.preventDefault(); }, { passive: false });
-  canvas.addEventListener('click', () => canvas.requestPointerLock?.());
+  canvas.addEventListener('dblclick', () => canvas.requestPointerLock?.());
 
   function pad() {
     const p = navigator.getGamepads?.()[0];

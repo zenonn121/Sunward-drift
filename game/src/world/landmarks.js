@@ -197,14 +197,31 @@ function lighthouse(g) {
   glow.position.set(0, 24, 0);
   g.add(glow);
   g.userData.lamp = glow;
+  const beamRig = new THREE.Group();
+  beamRig.position.set(0, 24, 0);
   const beam = new THREE.Mesh(
-    new THREE.ConeGeometry(3.2, 36, 16, 1, true),
-    new THREE.MeshBasicMaterial({ color: 0xffe6a0, transparent: true, opacity: 0.0, depthWrite: false, side: THREE.DoubleSide }),
+    new THREE.ConeGeometry(11, 78, 24, 1, true),
+    new THREE.MeshBasicMaterial({
+      color: 0xfff4cc, transparent: true, opacity: 0.0, depthWrite: false,
+      side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    }),
   );
-  beam.rotation.z = Math.PI / 2;
-  beam.position.set(12, 24, 0);
-  g.add(beam);
-  g.userData.beam = beam;
+  beam.rotation.x = Math.PI / 2;
+  beam.position.set(0, 0, 39);
+  beamRig.rotation.x = -0.18;
+  const core = new THREE.Mesh(
+    new THREE.ConeGeometry(4.2, 72, 16, 1, true),
+    new THREE.MeshBasicMaterial({
+      color: 0xfffbe8, transparent: true, opacity: 0.0, depthWrite: false,
+      side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    }),
+  );
+  core.rotation.x = Math.PI / 2;
+  core.position.set(0, 0, 36);
+  beamRig.add(beam, core);
+  g.add(beamRig);
+  g.userData.beam = beamRig;
+  g.userData.beamMats = [beam.material, core.material];
   lantern(g, 6, 10);
   lantern(g, -6, 8);
 }
@@ -285,8 +302,12 @@ export function buildLandmarks() {
 export function updateLandmarks(pack, dt, night) {
   for (const s of pack.spinners) s.rotation.z += dt * (s.userData.spin || 0.8);
   for (const beam of pack.beams || []) {
-    beam.material.opacity = 0.05 + night * 0.42;
-    beam.rotation.y += dt * 0.55;
+    beam.rotation.y += dt * 0.45;
+  }
+  for (const group of pack.root.children) {
+    if (!group.userData.beamMats) continue;
+    group.userData.beamMats[0].opacity = 0.05 + night * 0.42;
+    group.userData.beamMats[1].opacity = 0.08 + night * 0.62;
   }
   for (const lamp of pack.lamps) lamp.intensity = 0.45 + night * 3.2;
   for (const item of pack.lanterns) {

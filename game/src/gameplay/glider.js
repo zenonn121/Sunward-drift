@@ -1,19 +1,63 @@
-// Thermal glider: a wide readable wing, banked flight and a landing check.
+// Thermal glider: thick colored wing, leading-edge spar, keel and visible struts.
 
 import * as THREE from 'three';
 import { heightAt, isBlocked } from '../world/terrain.js';
 
+function cloth(color, emissive = 0x000000) {
+  return new THREE.MeshStandardMaterial({
+    color, side: THREE.DoubleSide, roughness: 0.58, metalness: 0.02,
+    emissive, emissiveIntensity: emissive ? 0.16 : 0,
+  });
+}
+
+function panel(w, h, d, color, x, y, z, rz = 0) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), cloth(color, 0x6a4010));
+  mesh.position.set(x, y, z);
+  mesh.rotation.z = rz;
+  return mesh;
+}
+
 export function createGlider() {
   const wing = new THREE.Group();
-  const sail = new THREE.Mesh(
-    new THREE.CircleGeometry(4.2, 3),
-    new THREE.MeshStandardMaterial({ color: 0xffd056, side: THREE.DoubleSide, roughness: 0.48, emissive: 0x6a4810, emissiveIntensity: 0.18 }),
+  const wood = new THREE.MeshStandardMaterial({ color: 0x6a4428, roughness: 0.7 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x3a2a1c, roughness: 0.65 });
+  const left = panel(3.5, 0.22, 1.85, 0xffb43a, -1.85, 0.02, 0.05, 0.1);
+  const right = panel(3.5, 0.22, 1.85, 0xffc85a, 1.85, 0.02, 0.05, -0.1);
+  const insetL = panel(2.4, 0.08, 1.15, 0xfff1c4, -1.7, 0.12, 0.02, 0.1);
+  const insetR = panel(2.4, 0.08, 1.15, 0xffe7a8, 1.7, 0.12, 0.02, -0.1);
+  const tipL = panel(0.85, 0.16, 1.2, 0xe86a32, -3.85, 0.22, 0.0, 0.42);
+  const tipR = panel(0.85, 0.16, 1.2, 0xe86a32, 3.85, 0.22, 0.0, -0.42);
+  const lead = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 8.1, 8), wood);
+  lead.rotation.z = Math.PI / 2;
+  lead.position.set(0, 0.04, 0.92);
+  const trail = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.05, 0.06), dark);
+  trail.position.set(0, -0.02, -0.88);
+  const spar = new THREE.Mesh(new THREE.BoxGeometry(7.8, 0.1, 0.1), wood);
+  spar.position.set(0, 0.02, 0.1);
+  const keel = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 2.4), wood);
+  keel.position.set(0, -0.02, 0);
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.15, 6), dark);
+  mast.position.set(0, -0.55, 0.15);
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.5, 6), dark);
+  bar.rotation.z = Math.PI / 2;
+  bar.position.set(0, -1.05, 0.2);
+  const strutL = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.7, 6), dark);
+  strutL.position.set(-1.35, -0.55, 0.15);
+  strutL.rotation.z = 0.72;
+  const strutR = strutL.clone();
+  strutR.position.x = 1.35;
+  strutR.rotation.z = -0.72;
+  const strutLb = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.45, 6), dark);
+  strutLb.position.set(-0.85, -0.5, -0.35);
+  strutLb.rotation.z = 0.55;
+  strutLb.rotation.x = -0.35;
+  const strutRb = strutLb.clone();
+  strutRb.position.x = 0.85;
+  strutRb.rotation.z = -0.55;
+  wing.add(
+    left, right, insetL, insetR, tipL, tipR, lead, trail, spar, keel,
+    mast, bar, strutL, strutR, strutLb, strutRb,
   );
-  sail.rotation.x = -Math.PI / 2;
-  sail.scale.set(1.55, 1, 0.85);
-  const spar = new THREE.Mesh(new THREE.BoxGeometry(8.4, 0.1, 0.12), new THREE.MeshStandardMaterial({ color: 0x5a3a22 }));
-  const keel = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 2.4), new THREE.MeshStandardMaterial({ color: 0x6a4428 }));
-  wing.add(sail, spar, keel);
   wing.visible = false;
   wing.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   return { active: false, unlocked: false, vy: 0, wing, bank: 0 };

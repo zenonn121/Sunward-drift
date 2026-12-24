@@ -7,11 +7,11 @@ export function createLighting(scene) {
   scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff1d0, 1.85);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(1024, 1024);
   const rim = new THREE.DirectionalLight(0xb8dcff, 0.55);
   scene.add(rim);
   sun.shadow.camera.near = 2;
-  sun.shadow.camera.far = 190;
+  sun.shadow.camera.far = 140;
   sun.shadow.camera.left = -48;
   sun.shadow.camera.right = 48;
   sun.shadow.camera.top = 48;

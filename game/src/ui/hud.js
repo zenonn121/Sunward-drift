@@ -18,6 +18,7 @@ export function bindHud() {
     banner: document.getElementById('banner'),
     compass: document.getElementById('compass-label'),
     mini: document.getElementById('minimap'),
+    miniTick: -1,
     mapCanvas: document.getElementById('map-canvas'),
     questLog: document.getElementById('quest-log'),
     questList: document.getElementById('quest-list'),
@@ -53,8 +54,12 @@ export function drawHud(ui, game) {
   const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
   const idx = Math.round(((game.yaw % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) / (Math.PI / 4)) % 8;
   ui.compass.textContent = `${dirs[idx]}  ${game.objective.label}`;
-  paintMap(ui.mini, game, false);
-  ui.questLog.hidden = !game.showQuests;
+  ui.mini.hidden = Boolean(game.showMap);
+  if (!game.showMap && ((performance.now() / 180) | 0) !== ui.miniTick) {
+    ui.miniTick = (performance.now() / 180) | 0;
+    paintMap(ui.mini, game, false);
+  }
+  ui.questLog.hidden = !game.showQuests || game.showMap;
   ui.worldMap.hidden = !game.showMap;
   ui.inventory.hidden = !game.showInv;
   ui.craft.hidden = !game.showCraft;

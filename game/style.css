@@ -49,7 +49,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #07141c; col
   position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
   background: rgba(6, 12, 18, .55); text-align: center; padding: 24px;
 }
-#world-map:not([hidden]) { padding-right: 30vw; }
+#world-map:not([hidden]) { padding-right: 0; }
+#minimap[hidden] { display: none; }
 #quest-log:not([hidden]) { background: transparent; align-items: flex-end; padding: 72px 22px 22px; pointer-events: none; }
 #quest-log:not([hidden]) ul { width: min(360px, 32vw); }
 #title[hidden], #pause[hidden], #dialogue[hidden], #quest-log[hidden], #world-map[hidden], #inventory[hidden], #craft[hidden], #journal[hidden] { display: none !important; }
