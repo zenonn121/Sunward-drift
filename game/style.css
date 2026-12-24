@@ -1,0 +1,117 @@
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #07141c;
+  color: #f4efe2;
+  font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+}
+#game, #labels {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#labels { pointer-events: none; }
+#hud { position: fixed; inset: 0; pointer-events: none; }
+#topbar {
+  display: flex;
+  justify-content: space-between;
+  padding: 14px 18px;
+  background: linear-gradient(to bottom, rgba(8, 18, 24, 0.72), transparent);
+}
+.brand {
+  font-size: 22px;
+  letter-spacing: 0.08em;
+  color: #ffd56a;
+  text-shadow: 0 1px 8px #000;
+}
+#tracker, #clock, #mode, #compass {
+  margin-top: 4px;
+  font-size: 14px;
+  text-shadow: 0 1px 4px #000;
+}
+.right { text-align: right; }
+#minimap {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  width: 180px;
+  height: 180px;
+  border: 2px solid #f0d27a;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+  background: #0b3a4a;
+}
+#prompt {
+  position: absolute;
+  left: 210px;
+  bottom: 22px;
+  font-size: 13px;
+  opacity: 0.9;
+  text-shadow: 0 1px 4px #000;
+}
+#toast {
+  position: absolute;
+  top: 78px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(12, 24, 28, 0.82);
+  border: 1px solid #f0d27a;
+  padding: 8px 14px;
+  border-radius: 8px;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+#toast.show { opacity: 1; }
+#title[hidden], #quest-log[hidden], #world-map[hidden], #help[hidden] { display: none !important; }
+#title, #quest-log, #world-map, #help {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(6, 14, 20, 0.55);
+  text-align: center;
+  padding: 24px;
+}
+#title h1, #quest-log h2, #world-map h2, #help h2 {
+  color: #ffd56a;
+  font-size: 48px;
+  margin: 0 0 12px;
+  letter-spacing: 0.06em;
+}
+#title p { max-width: 560px; line-height: 1.45; }
+.hint, .sub { opacity: 0.85; }
+#quest-log ul, #help ul {
+  list-style: none;
+  padding: 0;
+  width: min(560px, 92vw);
+  text-align: left;
+}
+#quest-log li {
+  background: rgba(10, 22, 28, 0.88);
+  border: 1px solid #3d5a62;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin: 8px 0;
+}
+#quest-log li.active { border-color: #ffd56a; }
+#quest-log li.done { opacity: 0.65; }
+#quest-log li span { display: block; font-size: 13px; margin-top: 4px; opacity: 0.9; }
+#map-canvas {
+  width: min(640px, 86vw);
+  height: min(640px, 70vh);
+  border: 2px solid #f0d27a;
+  border-radius: 12px;
+  background: #0b3a4a;
+}
+#status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
