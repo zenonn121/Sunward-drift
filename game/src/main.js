@@ -2,7 +2,8 @@
 
 import * as THREE from 'three';
 import { createAudio } from './audio/synth.js';
-import { createCameraRig, updateCameraRig } from './render/cameraRig.js';
+import { createCameraRig, snapCamera, updateCameraRig } from './render/cameraRig.js';
+import { createFeel, feedback, updateFeel } from './render/feel.js';
 import { createLighting, updateLighting } from './render/lighting.js';
 import { createParticles, updateParticles } from './render/particles.js';
 import { createSky, updateSky } from './render/sky.js';
@@ -10,14 +11,15 @@ import { createGlider, updateGlider } from './gameplay/glider.js';
 import { createHero, updateHero } from './gameplay/hero.js';
 import { createInput } from './gameplay/input.js';
 import { addItem, createInventory, grantXp, tryCraft } from './gameplay/inventory.js';
-import { nearestNpc, spawnNpcs } from './gameplay/npcs.js';
+import { nearestNpc, spawnNpcs, updateNpcMeshes } from './gameplay/npcs.js';
 import { createQuests, objectiveOf, QUEST_IDS } from './gameplay/quests.js';
 import { createRover, updateRover } from './gameplay/rover.js';
 import { hasSave, readSave, writeSave } from './gameplay/save.js';
 import { createWeather, updateWeather } from './gameplay/weather.js';
 import { applyShot } from './shots.js';
 import { banner, bindHud, drawHud, toast } from './ui/hud.js';
-import { revealFog } from './ui/maps.js';
+import { revealFog, waystoneAt } from './ui/maps.js';
+import { buildShoreFoam, updateShoreFoam } from './world/coast.js';
 import { buildLandmarks, updateLandmarks } from './world/landmarks.js';
 import { buildScatter } from './world/scatter.js';
 import { LANDMARKS, heightAt, routeWaypoints, buildTerrainMesh } from './world/terrain.js';
@@ -28,35 +30,43 @@ const params = new URLSearchParams(location.search);
 const shot = params.get('shot');
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(58, 1, 0.2, 900);
+const camera = new THREE.PerspectiveCamera(56, 1, 0.2, 980);
 const lights = createLighting(scene);
 const sky = createSky();
 scene.add(sky);
 scene.add(buildTerrainMesh());
 const water = createWater();
 scene.add(water);
+const foam = buildShoreFoam();
+scene.add(foam);
 scene.add(buildScatter());
 const landmarks = buildLandmarks();
 scene.add(landmarks.root);
 const particles = createParticles();
-scene.add(particles.birds, particles.flies, particles.dust, particles.sparks);
+scene.add(particles.birds, particles.flies, particles.dust, particles.sparks, particles.rain);
 
 const gps = new THREE.Mesh(
   new THREE.BufferGeometry(),
-  new THREE.MeshBasicMaterial({ color: 0xffd24a, side: THREE.DoubleSide }),
+  new THREE.MeshBasicMaterial({ color: 0xffe066, side: THREE.DoubleSide, depthWrite: false }),
 );
+gps.renderOrder = 3;
+if (shot) gps.material.depthTest = false;
 scene.add(gps);
 
 const hero = createHero();
 scene.add(hero.group);
 const rover = createRover();
 scene.add(rover.group);
+const glider = createGlider();
+scene.add(glider.wing);
 hero.y = heightAt(hero.x, hero.z);
 rover.y = heightAt(rover.x, rover.z);
 
@@ -65,19 +75,23 @@ const audio = createAudio();
 const ui = bindHud();
 const npcs = spawnNpcs(scene);
 const rig = createCameraRig(camera);
+const feel = createFeel();
 
 const game = {
-  hero, rover, glider: createGlider(), quests: createQuests(), inv: createInventory(),
+  hero, rover, glider, quests: createQuests(), inv: createInventory(),
   weatherState: createWeather(), weather: 'clear',
   time: 0.30, night: 0, golden: 1, driving: false,
   title: !shot, paused: false, showQuests: false, showMap: false, showInv: false,
   fog: {}, fogEnabled: true, discovered: {}, route: [], objective: { label: 'Harbor' },
   x: hero.x, z: hero.z, yaw: 0, prompt: '', modeLabel: 'On foot',
-  dialogue: null, rig,
+  dialogue: null, rig, gpsKey: '',
 };
 
 if (shot) applyShot(game, shot);
 if (!shot && hasSave()) document.getElementById('btn-continue').hidden = false;
+if (shot) {
+  for (const id of Object.keys(game.discovered)) revealFog(game.fog, LANDMARKS.find((l) => l.id === id).x, LANDMARKS.find((l) => l.id === id).z);
+}
 
 function actor() {
   return game.driving ? rover : hero;
@@ -86,6 +100,9 @@ function actor() {
 function rebuildGps() {
   const body = actor();
   game.objective = objectiveOf(game.quests);
+  const key = `${body.x.toFixed(1)}:${body.z.toFixed(1)}:${game.objective.x}:${game.objective.z}:${game.quests.active}:${game.quests.chapter}`;
+  if (key === game.gpsKey) return;
+  game.gpsKey = key;
   game.route = routeWaypoints(body.x, body.z, game.objective.x, game.objective.z);
   const pts = [];
   for (let i = 0; i < game.route.length - 1; i += 1) {
@@ -94,18 +111,23 @@ function rebuildGps() {
     const dx = b.x - a.x;
     const dz = b.z - a.z;
     const len = Math.hypot(dx, dz) || 1;
-    const px = (-dz / len) * 0.55;
-    const pz = (dx / len) * 0.55;
-    const y0 = heightAt(a.x, a.z) + 0.2;
-    const y1 = heightAt(b.x, b.z) + 0.2;
+    const px = (-dz / len) * 1.15;
+    const pz = (dx / len) * 1.15;
+    const y0 = heightAt(a.x, a.z) + 0.38;
+    const y1 = heightAt(b.x, b.z) + 0.38;
     pts.push(a.x - px, y0, a.z - pz, a.x + px, y0, a.z + pz, b.x + px, y1, b.z + pz);
     pts.push(a.x - px, y0, a.z - pz, b.x + px, y1, b.z + pz, b.x - px, y1, b.z - pz);
   }
   gps.geometry.dispose();
   gps.geometry = new THREE.BufferGeometry();
   gps.geometry.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-  gps.geometry.computeVertexNormals();
   gps.frustumCulled = false;
+}
+
+function craftNow() {
+  tryCraft(game.inv).forEach((n) => { toast(ui, n); feedback(feel, 'medium'); });
+  if (game.inv.crafted.boost) rover.boost = 1.28;
+  if (game.inv.crafted.glider) game.glider.unlocked = true;
 }
 
 function interact() {
@@ -115,45 +137,65 @@ function interact() {
     game.dialogue = { name: npc.name, text: npc.lines[npc.line % npc.lines.length], npc };
     npc.line += 1;
     if (npc.id === 'sera' && game.quests.chapter === 0) game.quests.chapter = 1;
-    if (npc.id === 'nia' && game.night > 0.5) game.quests.night = true;
+    if (npc.id === 'nia' && game.night > 0.5) {
+      game.quests.night = true;
+      grantXp(game.inv, 20);
+    }
     if (npc.id === 'toma') game.quests.escort.started = true;
+    if (npc.id === 'bram' && game.driving && !game.quests.race.running) {
+      game.quests.race.running = true;
+      game.quests.race.t = 0;
+      toast(ui, 'Ridge trial started. Reach Windmill Ridge.');
+    }
     audio.ui();
     return;
   }
   for (const c of game.quests.crates) {
-    if (!c.taken && Math.hypot(body.x - c.x, body.z - c.z) < 3.2) {
-      c.taken = true; addItem(game.inv, 'crate'); grantXp(game.inv, 8); toast(ui, 'Recovered a cargo crate.'); audio.pickup();
+    if (!c.taken && Math.hypot(body.x - c.x, body.z - c.z) < 3.4) {
+      c.taken = true; addItem(game.inv, 'crate'); grantXp(game.inv, 8);
+      toast(ui, 'Recovered a cargo crate.'); audio.pickup(); feedback(feel, 'small');
     }
   }
   for (const s of game.quests.shards) {
-    if (!s.taken && Math.hypot(body.x - s.x, body.z - s.z) < 3.2) {
-      s.taken = true; addItem(game.inv, 'shard'); grantXp(game.inv, 10); toast(ui, 'Pocketed a sun shard.'); audio.pickup();
+    if (!s.taken && Math.hypot(body.x - s.x, body.z - s.z) < 3.4) {
+      s.taken = true; addItem(game.inv, 'shard'); grantXp(game.inv, 10);
+      toast(ui, 'Pocketed a sun shard.'); audio.pickup(); feedback(feel, 'small');
     }
+  }
+  if (Math.hypot(body.x - 198, body.z - 210) < 6 && (game.inv.items.windcloth || 0) < 1) {
+    addItem(game.inv, 'windcloth');
+    toast(ui, 'Gathered windcloth from the mill loft.');
   }
   if (Math.hypot(body.x - 498, body.z - 252) < 5 && !game.quests.gears.picked) {
     game.quests.gears.picked = true; addItem(game.inv, 'gear'); toast(ui, 'Took the windmill gear.');
   }
-  if (game.quests.gears.picked && Math.hypot(body.x - 198, body.z - 198) < 10) {
-    game.quests.gears.delivered = true; toast(ui, 'Fitted the mill gear.');
+  if (game.quests.gears.picked && Math.hypot(body.x - 198, body.z - 198) < 12) {
+    game.quests.gears.delivered = true; toast(ui, 'Fitted the mill gear.'); grantXp(game.inv, 16);
   }
-  if (Math.hypot(body.x - 528, body.z - 438) < 10) game.quests.lens = true;
-  if (Math.hypot(body.x - 372, body.z - 492) < 12) {
+  if (Math.hypot(body.x - 528, body.z - 438) < 12) game.quests.lens = true;
+  if (Math.hypot(body.x - 372, body.z - 492) < 14) {
     game.quests.puzzle.step += 1;
-    if (game.quests.puzzle.step >= 3) { game.quests.puzzle.done = true; toast(ui, 'The ruins wake.'); }
+    feedback(feel, 'medium');
+    if (game.quests.puzzle.step >= 3) { game.quests.puzzle.done = true; toast(ui, 'The ruins wake.'); grantXp(game.inv, 22); }
+    else toast(ui, `Ruin pillar ${game.quests.puzzle.step}/3.`);
   }
-  if (Math.hypot(body.x - 540, body.z - 450) < 8) {
+  if (Math.hypot(body.x - 536, body.z - 452) < 10) {
     game.quests.fish = Math.min(3, game.quests.fish + 1);
     addItem(game.inv, 'glassfin');
-    toast(ui, 'Caught a glassfin.');
+    toast(ui, `Caught a glassfin (${game.quests.fish}/3).`);
+    audio.pickup();
   }
-  if (Math.hypot(body.x - 430, body.z - 168) < 12) {
-    game.quests.guardian = true;
-    addItem(game.inv, 'ember');
-    toast(ui, 'The forge guardian bows.');
+  if (Math.hypot(body.x - 430, body.z - 168) < 14) {
+    game.quests.guardianHits = (game.quests.guardianHits || 0) + 1;
+    feedback(feel, 'large');
+    if (game.quests.guardianHits >= 3) {
+      game.quests.guardian = true;
+      addItem(game.inv, 'ember');
+      toast(ui, 'The forge guardian bows.');
+      grantXp(game.inv, 30);
+    } else toast(ui, `Forge guardian staggers (${game.quests.guardianHits}/3).`);
   }
-  tryCraft(game.inv).forEach((n) => toast(ui, n));
-  if (game.inv.crafted.boost) rover.boost = 1.25;
-  if (game.inv.crafted.glider) game.glider.unlocked = true;
+  craftNow();
 }
 
 function discover() {
@@ -164,17 +206,42 @@ function discover() {
       game.discovered[lm.id] = 1;
       banner(ui, lm.region);
       grantXp(game.inv, 15);
+      feedback(feel, 'small');
     }
   }
-  if (game.quests.chapter === 1 && Math.hypot(body.x - 198, body.z - 198) < 14) game.quests.chapter = 2;
-  if (game.quests.chapter === 2 && game.quests.puzzle.done && Math.hypot(body.x - 338, body.z - 108) < 14) game.quests.chapter = 3;
-  if (game.quests.chapter === 3 && Math.hypot(body.x - 528, body.z - 438) < 14) game.quests.chapter = 4;
+  if (game.quests.chapter === 1 && Math.hypot(body.x - 198, body.z - 198) < 16) game.quests.chapter = 2;
+  if (game.quests.chapter === 2 && game.quests.puzzle.done && Math.hypot(body.x - 338, body.z - 108) < 16) game.quests.chapter = 3;
+  if (game.quests.chapter === 3 && Math.hypot(body.x - 528, body.z - 438) < 16) game.quests.chapter = 4;
+  if (game.quests.chapter === 4 && Math.hypot(body.x - 430, body.z - 168) < 16) {
+    game.quests.chapter = 5;
+    banner(ui, 'Solstice Relay complete');
+  }
+  if (game.quests.escort.started && !game.quests.escort.done) {
+    const toma = npcs.find((n) => n.id === 'toma');
+    toma.x += (body.x - toma.x) * 0.04;
+    toma.z += (body.z - toma.z) * 0.04;
+    if (Math.hypot(toma.x - 168, toma.z - 468) < 16) {
+      game.quests.escort.done = true;
+      toast(ui, 'Toma reached Solstice Harbor.');
+      grantXp(game.inv, 18);
+    }
+  }
+  if (game.quests.race.running) {
+    game.quests.race.t += 1 / 60;
+    if (Math.hypot(body.x - 198, body.z - 198) < 16) {
+      game.quests.race.running = false;
+      game.quests.race.best = game.quests.race.t;
+      toast(ui, `Ridge trial ${game.quests.race.t.toFixed(1)}s.`);
+      if (game.quests.race.t < 55) { game.inv.crafted.boost = true; rover.boost = 1.28; }
+    }
+  }
 }
 
 function persist() {
   writeSave({
     hero: { x: hero.x, z: hero.z }, rover: { x: rover.x, z: rover.z },
     quests: game.quests, inv: game.inv, discovered: game.discovered, fog: game.fog, time: game.time,
+    glider: game.glider.unlocked,
   });
 }
 
@@ -187,21 +254,42 @@ function applyLoaded(data) {
   game.discovered = data.discovered || {};
   game.fog = data.fog || {};
   game.time = data.time ?? game.time;
+  game.glider.unlocked = Boolean(data.glider || game.inv.crafted?.glider);
+}
+
+function photograph() {
+  const body = actor();
+  const spots = [
+    ['harbor', 168, 468], ['peak', 292, 78], ['light', 528, 438],
+  ];
+  for (const [id, x, z] of spots) {
+    if (!game.quests.photos[id] && Math.hypot(body.x - x, body.z - z) < 28) {
+      game.quests.photos[id] = true;
+      toast(ui, 'Vista plate captured.');
+      grantXp(game.inv, 12);
+      feedback(feel, 'small');
+      audio.ui();
+      return;
+    }
+  }
+  toast(ui, 'No vista plate here. Try harbor, Snowcrown or the lighthouse.');
 }
 
 function update(dt) {
   if (game.title || game.paused || game.dialogue) return;
   const look = input.takeLook();
-  updateCameraRig(rig, camera, actor(), look, input.takeWheel(), dt);
+  const shake = updateFeel(feel, dt);
+  updateCameraRig(rig, camera, actor(), look, input.takeWheel(), dt, shake);
   if (input.take('quests')) { game.showQuests = !game.showQuests; audio.ui(); }
   if (input.take('map')) { game.showMap = !game.showMap; audio.ui(); }
   if (input.take('inv')) { game.showInv = !game.showInv; audio.ui(); }
   if (input.take('pause')) game.paused = true;
+  if (input.take('photo')) photograph();
   if (input.take('rover')) {
     if (game.driving) {
       game.driving = false;
       hero.x = rover.x + 2; hero.z = rover.z + 1; hero.y = heightAt(hero.x, hero.z);
-    } else if (Math.hypot(hero.x - rover.x, hero.z - rover.z) < 4.5) game.driving = true;
+    } else if (Math.hypot(hero.x - rover.x, hero.z - rover.z) < 5) game.driving = true;
     else toast(ui, 'Walk to the Solar Rover and press F.');
   }
   if (input.take('glider')) {
@@ -209,17 +297,21 @@ function update(dt) {
     else { game.glider.active = true; game.driving = false; }
   }
   if (game.glider.active) updateGlider(game.glider, hero, input, rig.yaw, dt);
-  else updateHero(hero, input, rig.yaw, dt, game.driving);
+  else {
+    const step = updateHero(hero, input, rig.yaw, dt, game.driving);
+    if (step?.stepped) audio.foot();
+    if (step?.landed) feedback(feel, 'medium');
+  }
   updateRover(rover, input, dt, game.driving);
   if (game.driving) { hero.x = rover.x; hero.z = rover.z; hero.y = rover.y; }
   if (input.take('use')) interact();
-  game.time = (game.time + dt * 0.007) % 1;
+  game.time = (game.time + dt * 0.0065) % 1;
   game.weather = updateWeather(game.weatherState, dt, game.time);
   discover();
   game.modeLabel = game.glider.active ? 'Gliding' : game.driving ? `Solar Rover  ${Math.abs(rover.speed * 3.2).toFixed(0)} km/h` : 'On foot';
   audio.setEngine(Math.abs(rover.speed), game.driving);
   const npc = nearestNpc(npcs, actor().x, actor().z, game.night);
-  game.prompt = npc ? `E  Talk to ${npc.name}` : 'E interact · F rover · G glider · Q quests · M map · I satchel';
+  game.prompt = npc ? `E  Talk to ${npc.name}` : 'E interact · F rover · G glider · P photo · Q quests · M map · I satchel';
 }
 
 function resize() {
@@ -240,23 +332,32 @@ function frame(now) {
   if (!shot) update(dt);
   const body = actor();
   game.x = body.x; game.z = body.z; game.yaw = rig.yaw;
-  if (shot) {
-    hero.group.visible = !game.driving;
-    hero.group.position.set(hero.x, hero.y, hero.z);
-    hero.group.rotation.y = hero.yaw;
-    rover.group.position.set(rover.x, rover.y, rover.z);
-    rover.group.rotation.y = rover.yaw;
-    updateCameraRig(rig, camera, body, { x: 0, y: 0 }, 0, 1);
-  }
+  hero.group.visible = !game.driving;
+  hero.group.position.set(hero.x, hero.y, hero.z);
+  hero.group.rotation.y = hero.yaw;
+  rover.group.position.set(rover.x, rover.y, rover.z);
+  rover.group.rotation.y = rover.yaw;
+  if (shot && game.shotCam) {
+    camera.position.set(game.shotCam.x, game.shotCam.y, game.shotCam.z);
+    camera.lookAt(game.shotCam.lx, game.shotCam.ly, game.shotCam.lz);
+  } else if (shot) snapCamera(rig, camera, body);
   sky.position.copy(camera.position);
-  const skyState = updateSky(sky, game.time, new THREE.Vector3());
+  const skyState = updateSky(sky, game.time, new THREE.Vector3(0.3, 0.7, 0.2));
   game.night = skyState.night;
   game.golden = skyState.golden;
   const sunDir = updateLighting(lights, scene, body, game.time, game.night, game.golden);
   updateSky(sky, game.time, sunDir);
   updateWater(water, now / 1000, game.night, camera, sunDir);
+  updateShoreFoam(foam, now / 1000);
+  heroLamp.position.set(body.x, body.y + 2.2, body.z);
+  heroLamp.intensity = game.night * 1.8;
   updateLandmarks(landmarks, dt, game.night);
-  updateParticles(particles, now / 1000, game.night, body);
+  updateParticles(particles, now / 1000, game.night, body, game.weather);
+  updateNpcMeshes(npcs, now / 1000);
+  if (game.night < 0.5) {
+    const nia = npcs.find((n) => n.id === 'nia');
+    if (nia) nia.mesh.visible = false;
+  }
   rebuildGps();
   renderer.render(scene, camera);
   drawHud(ui, game);
@@ -266,14 +367,26 @@ function frame(now) {
     ui.dlgText.textContent = game.dialogue.text;
   } else ui.dialogue.hidden = true;
   stepAcc += dt;
-  if (stepAcc > 8) { persist(); stepAcc = 0; }
+  if (!shot && stepAcc > 8) { persist(); stepAcc = 0; }
 }
 
-document.getElementById('btn-new').onclick = () => { game.title = false; audio.start(); };
+document.getElementById('btn-new').onclick = () => { game.title = false; audio.start(); document.getElementById('btn-new').blur(); };
 document.getElementById('btn-continue').onclick = () => { applyLoaded(readSave()); game.title = false; audio.start(); };
 document.getElementById('btn-resume').onclick = () => { game.paused = false; };
 document.getElementById('btn-save').onclick = () => { persist(); toast(ui, 'Journey saved.'); };
 document.getElementById('dlg-next').onclick = () => { game.dialogue = null; };
+document.getElementById('map-canvas').addEventListener('click', (e) => {
+  const stone = waystoneAt(e.currentTarget, e.clientX, e.clientY);
+  if (!stone || !game.discovered[stone.id]) { toast(ui, 'Discover a waystone before fast travel.'); return; }
+  const body = actor();
+  body.x = stone.x + 4; body.z = stone.z + 4;
+  body.y = heightAt(body.x, body.z);
+  if (game.driving) { rover.x = body.x; rover.z = body.z; }
+  else { hero.x = body.x; hero.z = body.z; hero.y = body.y; }
+  game.showMap = false;
+  banner(ui, stone.name);
+  rig.ready = false;
+});
 window.addEventListener('keydown', (e) => {
   if (e.code.startsWith('Digit')) {
     const n = Number(e.code.slice(5));
@@ -281,16 +394,19 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-if (shot) {
-  applyShot(game, shot);
-  camera.position.set(game.hero.x, game.hero.y + 8, game.hero.z + 12);
+if (shot) applyShot(game, shot);
+if (shot === 'night') {
+  const nia = npcs.find((n) => n.id === 'nia');
+  if (nia) { nia.x = 525; nia.z = 429; nia.hidden = false; }
 }
+const heroLamp = new THREE.PointLight(0xffe2b0, 0, 18, 2);
+scene.add(heroLamp);
 requestAnimationFrame(frame);
 if (shot) {
   let n = 0;
   const wait = () => {
     n += 1;
-    if (n > 8) window.__shotReady = true;
+    if (n > 12) window.__shotReady = true;
     else requestAnimationFrame(wait);
   };
   requestAnimationFrame(wait);

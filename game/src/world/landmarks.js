@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { LANDMARKS, heightAt, SEA } from './terrain.js';
 
 function mat(color, extras = {}) {
-  return new THREE.MeshStandardMaterial({ color, roughness: 0.72, metalness: 0.08, ...extras });
+  return new THREE.MeshStandardMaterial({ color, roughness: 0.7, metalness: 0.06, ...extras });
 }
 
 function add(group, mesh, x, y, z) {
@@ -15,110 +15,215 @@ function add(group, mesh, x, y, z) {
   return mesh;
 }
 
-function box(w, h, d, color) {
-  return new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color));
+function box(w, h, d, color, extras) {
+  return new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color, extras));
 }
-function cyl(rt, rb, h, color, seg = 10) {
-  return new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat(color));
+function cyl(rt, rb, h, color, seg = 10, extras) {
+  return new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat(color, extras));
 }
 function cone(r, h, color, seg = 8) {
   return new THREE.Mesh(new THREE.ConeGeometry(r, h, seg), mat(color));
 }
-function sph(r, color) {
-  return new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), mat(color));
+function sph(r, color, extras) {
+  return new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), mat(color, extras));
+}
+
+function gableRoof(w, d, color) {
+  const g = new THREE.Group();
+  const left = box(w * 0.62, 0.22, d + 0.5, color);
+  left.rotation.z = 0.62;
+  left.position.set(-w * 0.22, 0.55, 0);
+  const right = box(w * 0.62, 0.22, d + 0.5, color);
+  right.rotation.z = -0.62;
+  right.position.set(w * 0.22, 0.55, 0);
+  left.castShadow = right.castShadow = true;
+  g.add(left, right);
+  return g;
+}
+
+function house(wall, roof, w = 8.2, d = 7.2, h = 5.4) {
+  const g = new THREE.Group();
+  add(g, box(w, h, d, wall), 0, h / 2, 0);
+  const top = gableRoof(w, d, roof);
+  top.position.y = h;
+  g.add(top);
+  add(g, box(1.3, 2.2, 0.12, 0x5a3420), 0, 1.15, d / 2 + 0.04);
+  add(g, box(1.1, 1.1, 0.1, 0x9ad4ea), -w * 0.28, h * 0.58, d / 2 + 0.04);
+  add(g, box(1.1, 1.1, 0.1, 0x9ad4ea), w * 0.28, h * 0.58, d / 2 + 0.04);
+  add(g, box(0.7, 1.4, 0.7, 0x6a4030), w * 0.28, h + 1.3, -d * 0.15);
+  return g;
+}
+
+function lantern(g, x, z, y = 0) {
+  add(g, cyl(0.12, 0.16, 4.4, 0x3a2a1c, 6), x, y + 2.2, z);
+  const bulb = add(g, sph(0.38, 0xffe2a0, { emissive: 0xffc86a, emissiveIntensity: 0.2 }), x, y + 4.5, z);
+  const glow = new THREE.PointLight(0xffd089, 0, 16, 2);
+  glow.position.set(x, y + 4.5, z);
+  g.add(glow);
+  g.userData.lanterns = g.userData.lanterns || [];
+  g.userData.lanterns.push({ bulb, glow });
 }
 
 function harborTown(g) {
-  add(g, box(42, 0.7, 12, 0x8a6238), 0, 0.4, 16);
-  const houses = [
-    [-14, -6, 0xe8c98a, 0xb43a2c],
-    [-2, -8, 0xd96a48, 0x2a6d8c],
-    [12, -5, 0xf0d8a0, 0xc45a32],
-    [8, 4, 0xcfe0c8, 0x3d6b4a],
-  ];
-  for (const [x, z, wall, roof] of houses) {
-    add(g, box(10, 6.4, 8.5, wall), x, 3.4, z);
-    add(g, cone(7.4, 3.8, roof, 4), x, 8.2, z).rotation.y = Math.PI / 4;
+  add(g, box(54, 0.28, 36, 0xd8c49a), 0, 0.12, 2);
+  add(g, box(10, 0.45, 28, 0x8a6238), -4, 0.35, 28);
+  add(g, box(8, 0.4, 18, 0x7a5630), 10, 0.32, 26);
+  for (const z of [18, 24, 30, 36]) {
+    add(g, cyl(0.28, 0.32, 2.4, 0x5a3a22, 6), -8.2, 1.1, z);
+    add(g, cyl(0.28, 0.32, 2.4, 0x5a3a22, 6), 0.4, 1.1, z);
   }
-  add(g, cyl(0.35, 0.4, 8, 0x5a3a22, 6), -6, 4, 18);
-  add(g, box(7, 0.15, 3.4, 0xf2d15a), -6, 8.1, 18);
-  add(g, box(6, 1.6, 2.4, 0x2d6f8c), 16, 1.2, 18);
-  add(g, box(1.5, 1.3, 1.5, 0xc4842a), -8, 0.9, 20);
-  add(g, box(1.5, 1.3, 1.5, 0xb87422), 4, 0.9, 21);
+  const boat = new THREE.Group();
+  add(boat, box(5.4, 0.7, 1.8, 0xc45a32), 0, 0.4, 0);
+  add(boat, box(2.2, 1.1, 1.4, 0xf0e2c0), -0.4, 1.15, 0);
+  add(boat, cyl(0.08, 0.08, 4.2, 0xefe6d2, 6), 0.6, 2.6, 0);
+  boat.position.set(8, 0.2, 38);
+  g.add(boat);
+  const boat2 = boat.clone();
+  boat2.position.set(-12, 0.15, 36);
+  boat2.rotation.y = 0.4;
+  g.add(boat2);
+
+  const plots = [
+    [-16, -8, 0xf0d2a0, 0xb43a2c, 0.2],
+    [-4, -10, 0xe8b48a, 0x2a6d8c, -0.1],
+    [10, -8, 0xf4e0b0, 0xc45a32, 0.15],
+    [-18, 4, 0xd8e4c8, 0x3d6b4a, 0.4],
+    [16, 2, 0xf2c8a0, 0x8a3a58, -0.3],
+    [4, 6, 0xefe0c0, 0x2f5f8a, 0.05],
+  ];
+  for (const [x, z, wall, roof, yaw] of plots) {
+    const h = house(wall, roof);
+    h.position.set(x, 0.5, z);
+    h.rotation.y = yaw;
+    g.add(h);
+  }
+  add(g, cyl(2.2, 2.5, 11, 0xe8dcc4, 8), 0, 6, -2);
+  add(g, cone(3.1, 3.2, 0xb43a2c, 8), 0, 13, -2);
+  add(g, box(1.4, 1.4, 0.2, 0xf4e6b0), 0, 9.2, 0.3);
+  add(g, box(6.5, 0.18, 3.2, 0xf2d15a), -8, 3.4, 12);
+  add(g, cyl(0.12, 0.12, 3.2, 0x5a3a22, 6), -10.6, 1.7, 12);
+  add(g, cyl(0.12, 0.12, 3.2, 0x5a3a22, 6), -5.4, 1.7, 12);
+  add(g, box(1.4, 1.2, 1.4, 0xc4842a), -12, 1.1, 14);
+  add(g, box(1.4, 1.2, 1.4, 0xb87422), 12, 1.1, 13);
+  add(g, cyl(0.7, 0.8, 1.3, 0x8a5a32, 8), 14, 1.15, 8);
+  lantern(g, -14, 12);
+  lantern(g, 14, 12);
+  lantern(g, -2, 20);
+  lantern(g, 6, 22);
 }
 
 function windmills(g) {
-  for (const [x, z, s] of [[-10, 2, 1], [8, -6, 1.15], [2, 10, 0.92]]) {
-    add(g, cyl(1.8 * s, 2.3 * s, 13 * s, 0xefe4cc, 8), x, 6.5 * s, z);
-    add(g, cone(3.2 * s, 3.4 * s, 0xa33a28, 8), x, 14.6 * s, z);
+  add(g, cyl(16, 18, 1.2, 0x8a7a58, 10), 0, 0.4, 0);
+  for (const [x, z, s] of [[-11, 3, 1], [9, -7, 1.18], [3, 11, 0.95]]) {
+    add(g, cyl(2.3 * s, 2.8 * s, 3.2 * s, 0x8a8478, 8), x, 1.6 * s, z);
+    add(g, cyl(1.7 * s, 2.2 * s, 12 * s, 0xf3ead6, 10), x, 8.4 * s, z);
+    add(g, cone(3.3 * s, 3.2 * s, 0xb43a2c, 8), x, 16 * s, z);
+    add(g, box(1.2 * s, 2.2 * s, 0.2, 0x5a3420), x, 2.2 * s, z + 2.3 * s);
     const blades = new THREE.Group();
-    blades.position.set(x, 12.2 * s, z + 2.3 * s);
-    blades.add(box(0.28, 8.4 * s, 0.18, 0xf6efd8));
-    const cross = box(8.4 * s, 0.28, 0.18, 0xf6efd8);
-    blades.add(cross);
-    blades.userData.spin = 0.7 + s * 0.2;
+    blades.position.set(x, 13.2 * s, z + 2.5 * s);
+    for (let i = 0; i < 4; i += 1) {
+      const sail = box(0.7 * s, 8.6 * s, 0.12, 0xf7f1e2);
+      sail.position.y = 4.1 * s;
+      const arm = new THREE.Group();
+      arm.rotation.z = (i * Math.PI) / 2;
+      arm.add(sail);
+      blades.add(arm);
+    }
+    blades.userData.spin = 0.65 + s * 0.18;
     g.add(blades);
     g.userData.spinners = g.userData.spinners || [];
     g.userData.spinners.push(blades);
   }
+  lantern(g, -4, -2);
+  lantern(g, 6, 4);
 }
 
 function observatory(g) {
-  add(g, cyl(9, 10, 4, 0x4a4548, 12), 0, 2, 0);
-  add(g, cyl(6.4, 6.8, 7, 0x8d8894, 12), 0, 7.4, 0);
-  add(g, sph(6.6, 0xd4a24a), 0, 12.6, 0);
-  add(g, box(1.4, 4.2, 6.2, 0x2a3038), 0, 13.4, 0);
+  add(g, cyl(11, 12.5, 3.2, 0x5a5558, 12), 0, 1.6, 0);
+  add(g, cyl(7.2, 7.8, 8, 0x9a94a0, 14), 0, 7.2, 0);
+  const dome = add(g, sph(7.1, 0xd4a24a), 0, 12.4, 0);
+  dome.scale.y = 0.72;
+  add(g, box(1.6, 4.6, 6.6, 0x2a3038), 0, 13.6, 0);
+  add(g, cyl(0.35, 0.45, 7, 0xc8c2b4, 8), 4.5, 14.5, 1.5).rotation.z = 0.7;
+  add(g, box(8, 0.4, 3, 0x6a6460), 0, 3.4, 9);
+  lantern(g, -8, 6);
 }
 
 function canopyCamp(g) {
-  add(g, cyl(1.2, 1.5, 10, 0x5a3a22, 7), -8, 5, 0);
-  add(g, sph(6.4, 0x1f8a3a), -8, 11.4, 0);
-  add(g, cyl(1.3, 1.6, 11, 0x5a3a22, 7), 8, 5.5, 5);
-  add(g, sph(7.0, 0x187a34), 8, 12.6, 5);
-  add(g, cone(3.6, 3.4, 0xd4923a, 6), 0, 1.7, -7);
-  add(g, cone(3.0, 3.0, 0x2f8f78, 6), 5, 1.5, -2);
+  add(g, cyl(1.4, 1.8, 12, 0x5a3a22, 7), -9, 6, 1);
+  add(g, sph(7.2, 0x1f8a3a), -9, 13.2, 1);
+  add(g, cyl(1.5, 1.9, 13, 0x5a3a22, 7), 9, 6.5, 4);
+  add(g, sph(7.8, 0x187a34), 9, 14.4, 4);
+  add(g, cone(4.2, 3.8, 0xd4923a, 6), -1, 1.9, -8);
+  add(g, cone(3.4, 3.2, 0x2f8f78, 6), 6, 1.6, -3);
+  add(g, box(5, 0.3, 5, 0x8a6238), 0, 0.3, 2);
+  lantern(g, 0, 4);
 }
 
 function ruins(g) {
-  add(g, box(24, 1.1, 18, 0x8aa39a), 0, 0.5, 0);
-  add(g, box(18, 1.0, 13, 0x7a968e), 0, 1.5, 0);
-  for (const x of [-7, -2.4, 2.4, 7]) {
-    add(g, cyl(0.7, 0.8, 7, 0xc5d4ce, 8), x, 5, -5);
-    add(g, cyl(0.7, 0.8, 7, 0xc5d4ce, 8), x, 5, 5);
+  add(g, box(28, 1.2, 22, 0x8aa39a), 0, 0.55, 0);
+  add(g, box(20, 1.0, 15, 0x7a968e), 0, 1.55, 0);
+  const heights = [8.2, 6.4, 7.6, 5.2, 8.8, 6.8, 4.6, 7.2];
+  let i = 0;
+  for (const x of [-8, -2.6, 2.6, 8]) {
+    add(g, cyl(0.75, 0.9, heights[i], 0xd5e2dc, 8), x, heights[i] / 2 + 2, -6);
+    i += 1;
+    add(g, cyl(0.75, 0.9, heights[i], 0xc5d4ce, 8), x, heights[i] / 2 + 2, 6);
+    i += 1;
   }
-  add(g, box(18, 0.8, 12, 0xa8beb6), 0, 8.8, 0);
-  add(g, cone(5.2, 3.4, 0x3d7f8c, 4), 0, 10.8, 0);
-  add(g, sph(1.5, 0x3ad0e0), 0, 2.6, 0);
+  add(g, box(20, 0.7, 2.2, 0xb7cbc4), 0, 10.2, -6);
+  add(g, box(12, 0.6, 10, 0xa8beb6), 0, 9.4, 0);
+  add(g, cone(5.4, 3.2, 0x3d7f8c, 4), 0, 11.4, 0);
+  const crystal = add(g, sph(1.7, 0x3ad0e0, { emissive: 0x1aa8c0, emissiveIntensity: 0.7 }), 0, 3.1, 0);
+  crystal.scale.y = 1.6;
+  lantern(g, -10, 0);
 }
 
 function lighthouse(g) {
-  add(g, cyl(5.2, 5.8, 2.6, 0x8a8680, 10), 0, 1.3, 0);
-  add(g, cyl(3.1, 3.5, 18, 0xf4f0e8, 12), 0, 11.6, 0);
-  add(g, cyl(3.4, 3.4, 1.8, 0xd23a30, 12), 0, 16.2, 0);
-  const lamp = add(g, cyl(3.8, 3.8, 3.0, 0x7ad4ea, 10), 0, 21.2, 0);
-  lamp.material = mat(0x9ee7f5, { emissive: 0xffe08a, emissiveIntensity: 0.35, transparent: true, opacity: 0.85 });
-  add(g, cone(4.2, 2.8, 0x2a3444, 10), 0, 24.2, 0);
-  const glow = new THREE.PointLight(0xffe6a0, 0, 42, 2);
-  glow.position.set(0, 21.4, 0);
+  add(g, cyl(7.2, 8.2, 2.2, 0x8a8680, 12), 0, 1.1, 0);
+  add(g, cyl(3.5, 4.1, 8, 0xf4f0e8, 14), 0, 6.2, 0);
+  add(g, cyl(3.3, 3.5, 3.2, 0xd23a30, 14), 0, 11.6, 0);
+  add(g, cyl(3.15, 3.3, 6.4, 0xf4f0e8, 14), 0, 16.2, 0);
+  add(g, cyl(3.05, 3.15, 2.6, 0xd23a30, 14), 0, 20.6, 0);
+  add(g, cyl(4.1, 4.1, 0.45, 0x3a4450, 12), 0, 22.1, 0);
+  const lamp = add(g, cyl(3.2, 3.2, 3.2, 0x9ee7f5, 12), 0, 23.9, 0);
+  lamp.material = mat(0xb7f0fa, { emissive: 0xffe08a, emissiveIntensity: 0.45, transparent: true, opacity: 0.88 });
+  add(g, cone(4.3, 2.8, 0x243044, 12), 0, 26.8, 0);
+  const cottage = house(0xf0e2c4, 0x3d6b8a, 7, 6, 4.4);
+  cottage.position.set(10, 0.4, 4);
+  g.add(cottage);
+  add(g, box(8, 0.35, 16, 0x8a6238), -2, 0.3, 14);
+  const glow = new THREE.PointLight(0xffe6a0, 0.4, 56, 2);
+  glow.position.set(0, 24, 0);
+  g.add(glow);
+  g.userData.lamp = glow;
+  lantern(g, 6, 10);
+  lantern(g, -6, 8);
+}
+
+function forge(g) {
+  add(g, cyl(11, 13, 2.4, 0x3a2420, 8), 0, 1.2, 0);
+  add(g, box(12, 6.4, 9, 0x5a3028), 0, 5.4, 0);
+  add(g, cone(8, 5.2, 0x2a1814, 6), 0, 11, 0);
+  add(g, cyl(1.3, 1.6, 7, 0x2a201c, 8), 4.5, 10, -2);
+  const lava = add(g, cyl(3.4, 3.6, 0.4, 0xff6a22, 12, { emissive: 0xff4a10, emissiveIntensity: 1.1 }), 0, 2.5, 6);
+  lava.receiveShadow = false;
+  const fire = add(g, sph(1.5, 0xff8a32, { emissive: 0xff5a12, emissiveIntensity: 1.3 }), 0, 3.6, 5.2);
+  fire.scale.y = 1.3;
+  const glow = new THREE.PointLight(0xff7a32, 1.8, 36, 2);
+  glow.position.set(0, 4.2, 5);
   g.add(glow);
   g.userData.lamp = glow;
 }
 
-function forge(g) {
-  add(g, cyl(8, 10, 3.2, 0x3a2420, 8), 0, 1.6, 0);
-  add(g, box(10, 6, 8, 0x5a3028), 0, 5.2, 0);
-  add(g, cone(7, 5, 0x2a1814, 6), 0, 10.4, 0);
-  const fire = add(g, sph(1.6, 0xff7a2a), 0, 3.4, 4.2);
-  fire.material = mat(0xff8a32, { emissive: 0xff5a12, emissiveIntensity: 1.2 });
-  const glow = new THREE.PointLight(0xff7a32, 1.4, 28, 2);
-  glow.position.set(0, 4, 4);
-  g.add(glow);
-}
-
 function snowShrine(g) {
-  add(g, cyl(4, 5, 2, 0xdde6ee, 8), 0, 1, 0);
-  add(g, box(3.2, 6, 3.2, 0xeef4fa), 0, 5, 0);
-  add(g, cone(3.4, 3.2, 0x9ec4e0, 4), 0, 9.4, 0).rotation.y = Math.PI / 4;
+  add(g, cyl(6, 7, 1.6, 0xdde6ee, 8), 0, 0.8, 0);
+  add(g, box(4.2, 6.4, 4.2, 0xeef4fa), 0, 4.8, 0);
+  add(g, cone(4.2, 3.4, 0x9ec4e0, 4), 0, 9.6, 0).rotation.y = Math.PI / 4;
+  add(g, sph(0.7, 0xb8e4ff, { emissive: 0x88c8ff, emissiveIntensity: 0.5 }), 0, 6.2, 2.2);
+  for (const [x, z] of [[-5, 3], [5, -2], [3, 5]]) {
+    add(g, cone(0.8, 2.6, 0xd0e8f6, 5), x, 1.5, z);
+  }
 }
 
 const BUILD = {
@@ -135,6 +240,7 @@ const BUILD = {
 export function buildLandmarks() {
   const root = new THREE.Group();
   const lamps = [];
+  const lanterns = [];
   const spinners = [];
   for (const lm of LANDMARKS) {
     const g = new THREE.Group();
@@ -144,13 +250,17 @@ export function buildLandmarks() {
     g.userData.landmark = lm;
     root.add(g);
     if (g.userData.lamp) lamps.push(g.userData.lamp);
+    if (g.userData.lanterns) lanterns.push(...g.userData.lanterns);
     if (g.userData.spinners) spinners.push(...g.userData.spinners);
   }
-  // docks already in harbor; add a simple span toward lighthouse
-  return { root, lamps, spinners };
+  return { root, lamps, lanterns, spinners };
 }
 
 export function updateLandmarks(pack, dt, night) {
   for (const s of pack.spinners) s.rotation.z += dt * (s.userData.spin || 0.8);
-  for (const lamp of pack.lamps) lamp.intensity = night * 2.4;
+  for (const lamp of pack.lamps) lamp.intensity = 0.35 + night * 2.6;
+  for (const item of pack.lanterns) {
+    item.glow.intensity = night * 1.6;
+    item.bulb.material.emissiveIntensity = 0.15 + night * 1.4;
+  }
 }
