@@ -5,7 +5,7 @@ const MAP = {
   KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
   ShiftLeft: 'sprint', ShiftRight: 'sprint', Space: 'jump',
   KeyE: 'use', KeyF: 'rover', KeyG: 'glider', KeyQ: 'quests', KeyM: 'map',
-  KeyI: 'inv', Escape: 'pause', KeyH: 'help', KeyP: 'photo',
+  KeyI: 'inv', Escape: 'pause', KeyH: 'help', KeyP: 'photo', KeyC: 'craft', KeyJ: 'journal',
 };
 
 export function createInput(canvas) {

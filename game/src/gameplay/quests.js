@@ -45,7 +45,7 @@ export function questCatalog(q) {
     { id: 'puzzle', title: 'Tideglass Sequence', kind: 'side', detail: q.puzzle.done ? 'Ruins awakened.' : 'Strike the ruin pillars in tide order.' },
     { id: 'fish', title: 'Glasswater Catch', kind: 'side', detail: `Land three glassfin (${q.fish}/3).` },
     { id: 'night', title: 'Firefly Vigil', kind: 'side', detail: q.night ? 'Vigil kept.' : 'Night only: meet Nia at the lighthouse lamp.' },
-    { id: 'guardian', title: 'Forge Guardian', kind: 'side', detail: q.guardian ? 'Guardian calmed.' : 'Face the ember warden at Emberkiln Forge.' },
+    { id: 'guardian', title: 'Cinderpeak Guardian', kind: 'side', detail: q.guardian ? 'Guardian calmed.' : 'Face the ember warden above Cinderpeak.' },
   ];
 }
 
@@ -54,7 +54,7 @@ function chapterText(q) {
     'Speak with Elder Sera at Solstice Harbor.',
     'Carry the spark to Windmill Ridge.',
     'Wake the Tideglass Ruins, then climb Cinderpeak.',
-    'Light Glasswater, then finish at Emberkiln Forge.',
+    'Light Glasswater, then face the Cinderpeak guardian.',
     'The Solstice Relay is complete.',
   ];
   return chapters[Math.min(q.chapter, 4)];
@@ -66,7 +66,8 @@ export function objectiveOf(q) {
     if (q.chapter === 1) return { x: 198, z: 198, label: 'Windmill Ridge' };
     if (q.chapter === 2) return q.puzzle.done ? { x: 338, z: 108, label: 'Cinderpeak Observatory' } : { x: 372, z: 492, label: 'Tideglass Ruins' };
     if (q.chapter === 3) return { x: 528, z: 438, label: 'Glasswater Lighthouse' };
-    return { x: 430, z: 168, label: 'Emberkiln Forge' };
+    if (q.chapter === 4) return { x: 338, z: 108, label: 'Cinderpeak Guardian' };
+    return { x: 338, z: 108, label: 'Cinderpeak' };
   }
   const map = {
     crates: q.crates.find((c) => !c.taken) || { x: 168, z: 468 },
@@ -79,7 +80,7 @@ export function objectiveOf(q) {
     puzzle: { x: 372, z: 492 },
     fish: { x: 540, z: 450 },
     night: { x: 528, z: 438 },
-    guardian: { x: 430, z: 168 },
+    guardian: { x: 338, z: 128 },
   };
   const o = map[q.active] || { x: 168, z: 468 };
   return { x: o.x, z: o.z, label: questCatalog(q).find((i) => i.id === q.active)?.title || 'Objective' };

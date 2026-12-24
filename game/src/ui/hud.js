@@ -1,6 +1,7 @@
 // Live HUD: quest tracker, compass, stamina, clock, quest log and satchel.
 
 import { questCatalog, trackerText } from '../gameplay/quests.js';
+import { LANDMARKS } from '../world/terrain.js';
 import { paintMap } from './maps.js';
 
 export function bindHud() {
@@ -23,6 +24,10 @@ export function bindHud() {
     worldMap: document.getElementById('world-map'),
     inventory: document.getElementById('inventory'),
     invList: document.getElementById('inv-list'),
+    craft: document.getElementById('craft'),
+    craftList: document.getElementById('craft-list'),
+    journal: document.getElementById('journal'),
+    journalList: document.getElementById('journal-list'),
     title: document.getElementById('title'),
     pause: document.getElementById('pause'),
     dialogue: document.getElementById('dialogue'),
@@ -42,7 +47,7 @@ export function drawHud(ui, game) {
   const phase = game.golden > 0.4 ? 'Golden hour' : night ? 'Night' : 'Day';
   ui.clock.textContent = `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')} · ${phase} · ${game.weather}`;
   ui.mode.textContent = game.modeLabel;
-  ui.level.textContent = `Lv ${game.inv.level} · ${game.inv.xp} XP`;
+  ui.level.textContent = `Lv ${game.inv.level} · ${game.inv.xp} XP · Relics ${game.inv.items.relic || 0}/8`;
   ui.stam.style.width = `${game.hero.stamina}%`;
   ui.prompt.textContent = game.prompt;
   const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
@@ -52,6 +57,8 @@ export function drawHud(ui, game) {
   ui.questLog.hidden = !game.showQuests;
   ui.worldMap.hidden = !game.showMap;
   ui.inventory.hidden = !game.showInv;
+  ui.craft.hidden = !game.showCraft;
+  ui.journal.hidden = !game.showJournal;
   ui.pause.hidden = !game.paused;
   ui.title.hidden = !game.title;
   if (game.showMap) paintMap(ui.mapCanvas, game, true);
@@ -66,6 +73,23 @@ export function drawHud(ui, game) {
   }
   if (game.showInv) {
     ui.invList.innerHTML = Object.entries(game.inv.items).map(([k, v]) => `<li>${k}: ${v}</li>`).join('');
+  }
+  if (game.showCraft) {
+    const c = game.inv.crafted;
+    ui.craftList.innerHTML = [
+      `Solar Boost — ${c.boost ? 'fitted' : 'gear + shard'}`,
+      `Thermal Glider — ${c.glider ? 'fitted' : 'windcloth + 2 shards'}`,
+      `Stamina Broth — ${c.stamina ? 'brewed' : '2 glassfin'}`,
+    ].map((t) => `<li>${t}</li>`).join('');
+  }
+  if (game.showJournal) {
+    const places = LANDMARKS.filter((lm) => game.discovered[lm.id]);
+    const relics = game.inv.items.relic || 0;
+    ui.journalList.innerHTML = [
+      `<li><strong>Relics</strong> — ${relics}/8 recovered</li>`,
+      `<li><strong>Level</strong> — Lv ${game.inv.level} · ${game.inv.xp} XP</li>`,
+      ...places.map((lm) => `<li><strong>${lm.name}</strong> — ${lm.region}</li>`),
+    ].join('') || '<li>No places recorded yet.</li>';
   }
 }
 

@@ -1,4 +1,4 @@
-// Sky dome shader: day, golden hour, night stars, sun disc and moon.
+// Sky dome: day, golden hour, night, sun disc, moon and soft round stars.
 
 import * as THREE from 'three';
 
@@ -16,29 +16,39 @@ uniform float uTime;
 uniform float uNight;
 uniform float uGolden;
 uniform vec3 uSun;
+float hash(vec2 p) {
+  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
 void main() {
   vec3 d = normalize(vDir);
   float h = d.y;
-  vec3 dayTop = vec3(0.22, 0.50, 0.92);
-  vec3 dayHor = vec3(0.70, 0.84, 0.96);
-  vec3 goldHor = vec3(1.0, 0.58, 0.28);
-  vec3 goldTop = vec3(0.42, 0.38, 0.72);
-  vec3 nightTop = vec3(0.015, 0.03, 0.08);
-  vec3 nightHor = vec3(0.07, 0.09, 0.18);
+  vec3 dayTop = vec3(0.28, 0.56, 0.95);
+  vec3 dayHor = vec3(0.74, 0.88, 0.98);
+  vec3 goldHor = vec3(1.0, 0.62, 0.32);
+  vec3 goldTop = vec3(0.38, 0.42, 0.78);
+  vec3 nightTop = vec3(0.02, 0.035, 0.09);
+  vec3 nightHor = vec3(0.08, 0.12, 0.22);
   vec3 top = mix(mix(dayTop, goldTop, uGolden), nightTop, uNight);
   vec3 hor = mix(mix(dayHor, goldHor, uGolden), nightHor, uNight);
-  vec3 col = mix(hor, top, smoothstep(-0.04, 0.58, h));
-  float sun = pow(max(dot(d, normalize(uSun)), 0.0), 220.0);
-  float glow = pow(max(dot(d, normalize(uSun)), 0.0), 8.0);
-  col += sun * mix(vec3(1.0, 0.92, 0.65), vec3(0.55, 0.62, 0.9), uNight);
-  col += glow * mix(vec3(0.35, 0.18, 0.05), vec3(0.04, 0.05, 0.1), uNight) * (1.0 - uNight);
-  vec3 moonDir = normalize(-uSun + vec3(0.15, 0.2, -0.1));
-  float moon = smoothstep(0.997, 0.9992, dot(d, moonDir));
-  col += moon * uNight * vec3(0.85, 0.88, 1.0);
-  float stars = step(0.993, fract(sin(dot(floor(d.xy * 90.0), vec2(12.9, 78.2))) * 43758.5));
-  col += stars * uNight * smoothstep(0.04, 0.35, h) * 0.9;
-  float clouds = sin(d.x * 6.0 + uTime * 2.0) * sin(d.z * 5.0 - uTime);
-  col = mix(col, col + vec3(0.08), smoothstep(0.35, 0.9, clouds) * (1.0 - uNight) * smoothstep(0.05, 0.4, h) * 0.35);
+  vec3 col = mix(hor, top, smoothstep(-0.02, 0.62, h));
+  float sun = pow(max(dot(d, normalize(uSun)), 0.0), 280.0);
+  float glow = pow(max(dot(d, normalize(uSun)), 0.0), 7.0);
+  col += sun * mix(vec3(1.0, 0.94, 0.72), vec3(0.62, 0.70, 0.95), uNight);
+  col += glow * mix(vec3(0.42, 0.22, 0.06), vec3(0.05, 0.06, 0.12), uNight) * (1.0 - uNight * 0.7);
+  vec3 moonDir = normalize(-uSun + vec3(0.12, 0.28, -0.08));
+  float moon = smoothstep(0.9965, 0.9991, dot(d, moonDir));
+  float moonGlow = pow(max(dot(d, moonDir), 0.0), 18.0);
+  col += moon * uNight * vec3(0.92, 0.94, 1.0);
+  col += moonGlow * uNight * vec3(0.12, 0.16, 0.28);
+  vec2 sph = vec2(atan(d.z, d.x), asin(clamp(d.y, -1.0, 1.0)));
+  vec2 grid = sph * 48.0;
+  vec2 cell = floor(grid);
+  vec2 local = fract(grid) - 0.5;
+  float rnd = hash(cell);
+  float star = smoothstep(0.18, 0.02, length(local)) * step(0.82, rnd);
+  col += star * uNight * smoothstep(0.02, 0.22, h) * (0.55 + rnd * 0.7);
+  float clouds = sin(d.x * 5.0 + uTime * 1.4) * sin(d.z * 4.2 - uTime * 0.8);
+  col = mix(col, col + vec3(0.10, 0.08, 0.05), smoothstep(0.42, 0.92, clouds) * (1.0 - uNight) * smoothstep(0.08, 0.42, h) * 0.28);
   gl_FragColor = vec4(col, 1.0);
 }
 `;
@@ -56,12 +66,12 @@ export function createSky() {
     side: THREE.BackSide,
     depthWrite: false,
   });
-  return new THREE.Mesh(new THREE.SphereGeometry(520, 28, 18), mat);
+  return new THREE.Mesh(new THREE.SphereGeometry(520, 32, 20), mat);
 }
 
 export function updateSky(sky, timeOfDay, sunDir) {
-  const night = timeOfDay > 0.76 || timeOfDay < 0.20 ? 1 : Math.max(0, (Math.abs(timeOfDay - 0.5) - 0.18) * 3.1);
-  const golden = Math.max(0, 1 - Math.abs(timeOfDay - 0.27) * 7.5) + Math.max(0, 1 - Math.abs(timeOfDay - 0.72) * 7.5);
+  const night = timeOfDay > 0.78 || timeOfDay < 0.18 ? 1 : Math.max(0, (Math.abs(timeOfDay - 0.5) - 0.2) * 3.4);
+  const golden = Math.max(0, 1 - Math.abs(timeOfDay - 0.27) * 6.2) + Math.max(0, 1 - Math.abs(timeOfDay - 0.72) * 6.2);
   sky.material.uniforms.uTime.value = timeOfDay;
   sky.material.uniforms.uNight.value = Math.min(1, night);
   sky.material.uniforms.uGolden.value = Math.min(1, golden);

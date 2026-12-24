@@ -53,12 +53,21 @@
 </div>
 <div id="world-map" hidden>
   <h2>Aurelia Isles</h2>
-  <canvas id="map-canvas" width="640" height="640"></canvas>
+  <canvas id="map-canvas" width="1024" height="1024"></canvas>
   <p class="hint">Fog lifts as you travel. Gold line is the GPS route. Click a lit waystone to fast travel.</p>
 </div>
 <div id="inventory" hidden>
   <h2>Satchel</h2>
   <ul id="inv-list"></ul>
+</div>
+<div id="craft" hidden>
+  <h2>Crafting</h2>
+  <ul id="craft-list"></ul>
+  <p class="hint">C closes · recipes use the satchel</p>
+</div>
+<div id="journal" hidden>
+  <h2>Journal</h2>
+  <ul id="journal-list"></ul>
 </div>
 <p id="status" role="status" aria-live="polite"></p>
 <script type="module" src="./src/main.js"></script>

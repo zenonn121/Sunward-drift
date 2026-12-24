@@ -197,6 +197,14 @@ function lighthouse(g) {
   glow.position.set(0, 24, 0);
   g.add(glow);
   g.userData.lamp = glow;
+  const beam = new THREE.Mesh(
+    new THREE.ConeGeometry(3.2, 36, 16, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0xffe6a0, transparent: true, opacity: 0.0, depthWrite: false, side: THREE.DoubleSide }),
+  );
+  beam.rotation.z = Math.PI / 2;
+  beam.position.set(12, 24, 0);
+  g.add(beam);
+  g.userData.beam = beam;
   lantern(g, 6, 10);
   lantern(g, -6, 8);
 }
@@ -241,6 +249,7 @@ export function buildLandmarks() {
   const root = new THREE.Group();
   const lamps = [];
   const lanterns = [];
+  const beams = [];
   const spinners = [];
   for (const lm of LANDMARKS) {
     const g = new THREE.Group();
@@ -250,17 +259,42 @@ export function buildLandmarks() {
     g.userData.landmark = lm;
     root.add(g);
     if (g.userData.lamp) lamps.push(g.userData.lamp);
+    if (g.userData.beam) beams.push(g.userData.beam);
     if (g.userData.lanterns) lanterns.push(...g.userData.lanterns);
     if (g.userData.spinners) spinners.push(...g.userData.spinners);
   }
-  return { root, lamps, lanterns, spinners };
+  const guardian = new THREE.Group();
+  const core = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(2.4, 0),
+    new THREE.MeshStandardMaterial({ color: 0xff6a28, emissive: 0xff4a10, emissiveIntensity: 0.85, roughness: 0.4 }),
+  );
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(3.6, 0.22, 8, 20),
+    new THREE.MeshStandardMaterial({ color: 0xffc46a, emissive: 0xff8a30, emissiveIntensity: 0.6 }),
+  );
+  ring.rotation.x = Math.PI / 2;
+  guardian.add(core, ring);
+  const gy = heightAt(338, 128) + 6;
+  guardian.position.set(338, gy, 128);
+  guardian.userData.baseY = gy;
+  guardian.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  root.add(guardian);
+  return { root, lamps, lanterns, beams, spinners, guardian };
 }
 
 export function updateLandmarks(pack, dt, night) {
   for (const s of pack.spinners) s.rotation.z += dt * (s.userData.spin || 0.8);
-  for (const lamp of pack.lamps) lamp.intensity = 0.35 + night * 2.6;
+  for (const beam of pack.beams || []) {
+    beam.material.opacity = 0.05 + night * 0.42;
+    beam.rotation.y += dt * 0.55;
+  }
+  for (const lamp of pack.lamps) lamp.intensity = 0.45 + night * 3.2;
   for (const item of pack.lanterns) {
-    item.glow.intensity = night * 1.6;
-    item.bulb.material.emissiveIntensity = 0.15 + night * 1.4;
+    item.glow.intensity = 0.25 + night * 2.1;
+    item.bulb.material.emissiveIntensity = 0.25 + night * 1.6;
+  }
+  if (pack.guardian) {
+    pack.guardian.rotation.y += dt * 0.35;
+    pack.guardian.position.y = pack.guardian.userData.baseY + Math.sin(performance.now() * 0.0015) * 0.35;
   }
 }

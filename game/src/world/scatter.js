@@ -77,11 +77,49 @@ export function buildScatter() {
     const slice = blooms.filter((_, n) => n % flowerColors.length === i);
     group.add(instanced(new THREE.SphereGeometry(0.2, 6, 5), new THREE.MeshStandardMaterial({ color: col, roughness: 0.5 }), slice, 0.32));
   });
-  group.add(instanced(
+  const grassPts = scatterPoints('grass', 900, 61);
+  const grass = instanced(
     new THREE.ConeGeometry(0.16, 1.05, 4),
     new THREE.MeshStandardMaterial({ color: 0x4eae48, roughness: 0.86 }),
-    scatterPoints('grass', 900, 61),
+    grassPts,
     0.48,
-  ));
+  );
+  group.add(grass);
+  group.userData.grass = { mesh: grass, pts: grassPts };
   return group;
+}
+
+export function hideScatterNear(group, x, z, radius) {
+  const grass = group.userData.grass;
+  group.traverse((obj) => {
+    if (!obj.isInstancedMesh) return;
+    const dummy = new THREE.Object3D();
+    const mat = new THREE.Matrix4();
+    for (let i = 0; i < obj.count; i += 1) {
+      obj.getMatrixAt(i, mat);
+      dummy.matrix.copy(mat);
+      dummy.matrix.decompose(dummy.position, dummy.quaternion, dummy.scale);
+      if (Math.hypot(dummy.position.x - x, dummy.position.z - z) < radius) {
+        dummy.scale.setScalar(0.001);
+        dummy.updateMatrix();
+        obj.setMatrixAt(i, dummy.matrix);
+      }
+    }
+    obj.instanceMatrix.needsUpdate = true;
+  });
+  if (grass) grass.mesh.instanceMatrix.needsUpdate = true;
+}
+
+export function updateScatter(group, time) {
+  const grass = group.userData.grass;
+  if (!grass) return;
+  const dummy = new THREE.Object3D();
+  grass.pts.forEach((p, i) => {
+    dummy.position.set(p.x, p.y + 0.48 * p.s, p.z);
+    dummy.scale.setScalar(p.s);
+    dummy.rotation.set(Math.sin(time * 1.6 + p.x * 0.2) * 0.18, p.x * 0.17 + p.z * 0.05, Math.cos(time * 1.3 + p.z * 0.15) * 0.12);
+    dummy.updateMatrix();
+    grass.mesh.setMatrixAt(i, dummy.matrix);
+  });
+  grass.mesh.instanceMatrix.needsUpdate = true;
 }

@@ -7,8 +7,11 @@ import { createFeel, feedback, updateFeel } from './render/feel.js';
 import { createLighting, updateLighting } from './render/lighting.js';
 import { createParticles, updateParticles } from './render/particles.js';
 import { createSky, updateSky } from './render/sky.js';
+import { buildEnvironment } from './render/environment.js';
+import { createFireflies, updateFireflies } from './render/fireflies.js';
+import { createPost, renderPost, resizePost } from './render/post.js';
 import { createGlider, updateGlider } from './gameplay/glider.js';
-import { createHero, updateHero } from './gameplay/hero.js';
+import { createHero, poseHero, updateHero } from './gameplay/hero.js';
 import { createInput } from './gameplay/input.js';
 import { addItem, createInventory, grantXp, tryCraft } from './gameplay/inventory.js';
 import { nearestNpc, spawnNpcs, updateNpcMeshes } from './gameplay/npcs.js';
@@ -20,8 +23,9 @@ import { applyShot } from './shots.js';
 import { banner, bindHud, drawHud, toast } from './ui/hud.js';
 import { revealFog, waystoneAt } from './ui/maps.js';
 import { buildShoreFoam, updateShoreFoam } from './world/coast.js';
+import { createLife, updateLife } from './world/life.js';
 import { buildLandmarks, updateLandmarks } from './world/landmarks.js';
-import { buildScatter } from './world/scatter.js';
+import { buildScatter, hideScatterNear, updateScatter } from './world/scatter.js';
 import { LANDMARKS, heightAt, routeWaypoints, buildTerrainMesh } from './world/terrain.js';
 import { createWater, updateWater } from './world/water.js';
 
@@ -34,7 +38,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMapping = THREE.NoToneMapping;
 renderer.toneMappingExposure = 1.08;
 
 const scene = new THREE.Scene();
@@ -47,18 +51,25 @@ const water = createWater();
 scene.add(water);
 const foam = buildShoreFoam();
 scene.add(foam);
-scene.add(buildScatter());
+const scatter = buildScatter();
+scene.add(scatter);
 const landmarks = buildLandmarks();
 scene.add(landmarks.root);
 const particles = createParticles();
 scene.add(particles.birds, particles.flies, particles.dust, particles.sparks, particles.rain);
+const fireflies = createFireflies();
+scene.add(fireflies.group);
+const life = createLife();
+scene.add(life.root);
+const post = createPost(renderer);
 
 const gps = new THREE.Mesh(
   new THREE.BufferGeometry(),
   new THREE.MeshBasicMaterial({ color: 0xffe066, side: THREE.DoubleSide, depthWrite: false }),
 );
-gps.renderOrder = 3;
-if (shot) gps.material.depthTest = false;
+  gps.renderOrder = 3;
+gps.material.transparent = true;
+gps.material.opacity = 0.88;
 scene.add(gps);
 
 const hero = createHero();
@@ -82,6 +93,7 @@ const game = {
   weatherState: createWeather(), weather: 'clear',
   time: 0.30, night: 0, golden: 1, driving: false,
   title: !shot, paused: false, showQuests: false, showMap: false, showInv: false,
+  showCraft: false, showJournal: false,
   fog: {}, fogEnabled: true, discovered: {}, route: [], objective: { label: 'Harbor' },
   x: hero.x, z: hero.z, yaw: 0, prompt: '', modeLabel: 'On foot',
   dialogue: null, rig, gpsKey: '',
@@ -111,8 +123,8 @@ function rebuildGps() {
     const dx = b.x - a.x;
     const dz = b.z - a.z;
     const len = Math.hypot(dx, dz) || 1;
-    const px = (-dz / len) * 1.15;
-    const pz = (dx / len) * 1.15;
+    const px = (-dz / len) * 0.38;
+    const pz = (dx / len) * 0.38;
     const y0 = heightAt(a.x, a.z) + 0.38;
     const y1 = heightAt(b.x, b.z) + 0.38;
     pts.push(a.x - px, y0, a.z - pz, a.x + px, y0, a.z + pz, b.x + px, y1, b.z + pz);
@@ -185,15 +197,24 @@ function interact() {
     toast(ui, `Caught a glassfin (${game.quests.fish}/3).`);
     audio.pickup();
   }
-  if (Math.hypot(body.x - 430, body.z - 168) < 14) {
+  if (Math.hypot(body.x - 338, body.z - 128) < 16 || Math.hypot(body.x - 338, body.z - 108) < 16) {
     game.quests.guardianHits = (game.quests.guardianHits || 0) + 1;
     feedback(feel, 'large');
     if (game.quests.guardianHits >= 3) {
       game.quests.guardian = true;
       addItem(game.inv, 'ember');
-      toast(ui, 'The forge guardian bows.');
+      toast(ui, 'The Cinderpeak guardian bows.');
       grantXp(game.inv, 30);
-    } else toast(ui, `Forge guardian staggers (${game.quests.guardianHits}/3).`);
+    } else toast(ui, `Guardian staggers (${game.quests.guardianHits}/3).`);
+  }
+  for (const relic of game.relics) {
+    if (!relic.taken && Math.hypot(body.x - relic.x, body.z - relic.z) < 3.2) {
+      relic.taken = true;
+      addItem(game.inv, 'relic');
+      grantXp(game.inv, 14);
+      toast(ui, `Relic recovered (${game.inv.items.relic}/8).`);
+      audio.pickup();
+    }
   }
   craftNow();
 }
@@ -212,7 +233,7 @@ function discover() {
   if (game.quests.chapter === 1 && Math.hypot(body.x - 198, body.z - 198) < 16) game.quests.chapter = 2;
   if (game.quests.chapter === 2 && game.quests.puzzle.done && Math.hypot(body.x - 338, body.z - 108) < 16) game.quests.chapter = 3;
   if (game.quests.chapter === 3 && Math.hypot(body.x - 528, body.z - 438) < 16) game.quests.chapter = 4;
-  if (game.quests.chapter === 4 && Math.hypot(body.x - 430, body.z - 168) < 16) {
+  if (game.quests.chapter === 4 && game.quests.guardian && Math.hypot(body.x - 338, body.z - 108) < 18) {
     game.quests.chapter = 5;
     banner(ui, 'Solstice Relay complete');
   }
@@ -283,6 +304,8 @@ function update(dt) {
   if (input.take('quests')) { game.showQuests = !game.showQuests; audio.ui(); }
   if (input.take('map')) { game.showMap = !game.showMap; audio.ui(); }
   if (input.take('inv')) { game.showInv = !game.showInv; audio.ui(); }
+  if (input.take('craft')) { game.showCraft = !game.showCraft; audio.ui(); }
+  if (input.take('journal')) { game.showJournal = !game.showJournal; audio.ui(); }
   if (input.take('pause')) game.paused = true;
   if (input.take('photo')) photograph();
   if (input.take('rover')) {
@@ -320,6 +343,8 @@ function resize() {
   renderer.setSize(w, h, false);
   camera.aspect = w / Math.max(1, h);
   camera.updateProjectionMatrix();
+  const pr = renderer.getPixelRatio();
+  resizePost(post, Math.floor(w * pr), Math.floor(h * pr));
 }
 
 let last = performance.now();
@@ -335,8 +360,15 @@ function frame(now) {
   hero.group.visible = !game.driving;
   hero.group.position.set(hero.x, hero.y, hero.z);
   hero.group.rotation.y = hero.yaw;
+  if (shot && hero.pose) poseHero(hero, hero.pose);
   rover.group.position.set(rover.x, rover.y, rover.z);
   rover.group.rotation.y = rover.yaw;
+  glider.wing.visible = Boolean(game.glider.active);
+  if (game.glider.active) {
+    glider.wing.position.set(hero.x, hero.y + 2.4, hero.z);
+    glider.wing.rotation.y = hero.yaw;
+  }
+  particles.birds.visible = false;
   if (shot && game.shotCam) {
     camera.position.set(game.shotCam.x, game.shotCam.y, game.shotCam.z);
     camera.lookAt(game.shotCam.lx, game.shotCam.ly, game.shotCam.lz);
@@ -352,14 +384,23 @@ function frame(now) {
   heroLamp.position.set(body.x, body.y + 2.2, body.z);
   heroLamp.intensity = game.night * 1.8;
   updateLandmarks(landmarks, dt, game.night);
+  if (shot === 'night' && landmarks.beams[0]) landmarks.beams[0].rotation.y = 1.15;
   updateParticles(particles, now / 1000, game.night, body, game.weather);
+  updateFireflies(fireflies, now / 1000, game.night, body);
+  updateLife(life, now / 1000, game.night, body);
+  updateScatter(scatter, now / 1000);
   updateNpcMeshes(npcs, now / 1000);
+  if (shot === 'night') {
+    const nia = npcs.find((n) => n.id === 'nia');
+    if (nia) nia.mesh.rotation.y = Math.atan2(camera.position.x - nia.x, camera.position.z - nia.z);
+  }
   if (game.night < 0.5) {
     const nia = npcs.find((n) => n.id === 'nia');
     if (nia) nia.mesh.visible = false;
   }
+  gps.visible = shot !== 'night';
   rebuildGps();
-  renderer.render(scene, camera);
+  renderPost(post, scene, camera, game.night, game.golden);
   drawHud(ui, game);
   if (game.dialogue) {
     ui.dialogue.hidden = false;
@@ -394,11 +435,20 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
+game.relics = [
+  { x: 210, z: 300, taken: false }, { x: 260, z: 180, taken: false },
+  { x: 400, z: 220, taken: false }, { x: 470, z: 300, taken: false },
+  { x: 500, z: 400, taken: false }, { x: 340, z: 430, taken: false },
+  { x: 250, z: 400, taken: false }, { x: 310, z: 140, taken: false },
+];
+try { scene.environment = buildEnvironment(renderer, sky); } catch { /* headless fallback */ }
+
 if (shot) applyShot(game, shot);
 if (shot === 'night') {
   const nia = npcs.find((n) => n.id === 'nia');
-  if (nia) { nia.x = 525; nia.z = 429; nia.hidden = false; }
+  if (nia) { nia.x = 509.2; nia.z = 428.6; nia.hidden = false; }
 }
+if (shot && game.shotCam) hideScatterNear(scatter, game.shotCam.x, game.shotCam.z, 18);
 const heroLamp = new THREE.PointLight(0xffe2b0, 0, 18, 2);
 scene.add(heroLamp);
 requestAnimationFrame(frame);

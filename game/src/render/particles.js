@@ -54,8 +54,12 @@ export function updateParticles(pack, t, night, hero, weather) {
     a[i * 3 + 2] = hero.z + Math.cos(t * 0.25 + i * 0.7) * 34;
   });
   pack.birds.visible = night < 0.55;
-  pack.dust.material.opacity = 0.35;
-  pack.flies.material.opacity = night * 0.95;
+  pack.dust.visible = false;
+  pack.flies.visible = false;
+  pack.birds.visible = false;
+  pack.sparks.visible = false;
+  pack.flies.visible = false;
+  pack.flies.material.opacity = 0;
   set(pack.flies, (a, i) => {
     a[i * 3] = hero.x + Math.sin(t * 1.4 + i) * 12;
     a[i * 3 + 1] = hero.y + 1.1 + Math.sin(t * 2.1 + i) * 1.5;
