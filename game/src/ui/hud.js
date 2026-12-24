@@ -1,0 +1,84 @@
+// Live HUD: quest tracker, compass, stamina, clock, quest log and satchel.
+
+import { questCatalog, trackerText } from '../gameplay/quests.js';
+import { paintMap } from './maps.js';
+
+export function bindHud() {
+  return {
+    questTitle: document.getElementById('quest-title'),
+    questDetail: document.getElementById('quest-detail'),
+    questKicker: document.getElementById('quest-kicker'),
+    clock: document.getElementById('clock'),
+    mode: document.getElementById('mode'),
+    level: document.getElementById('level-line'),
+    stam: document.getElementById('stam-fill'),
+    prompt: document.getElementById('prompt'),
+    toast: document.getElementById('toast'),
+    banner: document.getElementById('banner'),
+    compass: document.getElementById('compass-label'),
+    mini: document.getElementById('minimap'),
+    mapCanvas: document.getElementById('map-canvas'),
+    questLog: document.getElementById('quest-log'),
+    questList: document.getElementById('quest-list'),
+    worldMap: document.getElementById('world-map'),
+    inventory: document.getElementById('inventory'),
+    invList: document.getElementById('inv-list'),
+    title: document.getElementById('title'),
+    pause: document.getElementById('pause'),
+    dialogue: document.getElementById('dialogue'),
+    dlgName: document.getElementById('dlg-name'),
+    dlgText: document.getElementById('dlg-text'),
+  };
+}
+
+export function drawHud(ui, game) {
+  const item = questCatalog(game.quests).find((q) => q.id === game.quests.active);
+  ui.questKicker.textContent = item?.kind === 'main' ? 'MAIN QUEST' : 'SIDE QUEST';
+  ui.questTitle.textContent = item?.title || 'Explore';
+  ui.questDetail.textContent = trackerText(game.quests);
+  const hours = Math.floor(game.time * 24);
+  const mins = Math.floor((game.time * 24 - hours) * 60);
+  const night = game.night > 0.55;
+  const phase = game.golden > 0.4 ? 'Golden hour' : night ? 'Night' : 'Day';
+  ui.clock.textContent = `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')} · ${phase} · ${game.weather}`;
+  ui.mode.textContent = game.modeLabel;
+  ui.level.textContent = `Lv ${game.inv.level} · ${game.inv.xp} XP`;
+  ui.stam.style.width = `${game.hero.stamina}%`;
+  ui.prompt.textContent = game.prompt;
+  const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+  const idx = Math.round(((game.yaw % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) / (Math.PI / 4)) % 8;
+  ui.compass.textContent = `${dirs[idx]}  ${game.objective.label}`;
+  paintMap(ui.mini, game, false);
+  ui.questLog.hidden = !game.showQuests;
+  ui.worldMap.hidden = !game.showMap;
+  ui.inventory.hidden = !game.showInv;
+  ui.pause.hidden = !game.paused;
+  ui.title.hidden = !game.title;
+  if (game.showMap) paintMap(ui.mapCanvas, game, true);
+  if (game.showQuests) {
+    ui.questList.innerHTML = '';
+    for (const q of questCatalog(game.quests)) {
+      const li = document.createElement('li');
+      li.className = game.quests.active === q.id ? 'active' : '';
+      li.innerHTML = `<strong>${q.title}</strong><span> — ${q.detail}</span>`;
+      ui.questList.appendChild(li);
+    }
+  }
+  if (game.showInv) {
+    ui.invList.innerHTML = Object.entries(game.inv.items).map(([k, v]) => `<li>${k}: ${v}</li>`).join('');
+  }
+}
+
+export function toast(ui, text) {
+  ui.toast.textContent = text;
+  ui.toast.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => ui.toast.classList.remove('show'), 2400);
+}
+
+export function banner(ui, text) {
+  ui.banner.textContent = text;
+  ui.banner.classList.add('show');
+  clearTimeout(banner._t);
+  banner._t = setTimeout(() => ui.banner.classList.remove('show'), 2600);
+}

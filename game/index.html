@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sunward Drift</title>
+<link rel="stylesheet" href="./style.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.min.js" } }
+</script>
+</head>
+<body>
+<canvas id="game" aria-label="Sunward Drift open world"></canvas>
+<div id="hud">
+  <div id="quest-card">
+    <div class="kicker" id="quest-kicker">MAIN QUEST</div>
+    <div id="quest-title">The Solstice Relay</div>
+    <div id="quest-detail">Speak with Elder Sera at Solstice Harbor.</div>
+  </div>
+  <div id="compass-bar"><span id="compass-label">N</span></div>
+  <div id="status-card">
+    <div id="clock">08:12 · Golden hour</div>
+    <div id="mode">On foot</div>
+    <div id="level-line">Lv 1 · 0 XP</div>
+    <div class="bar"><i id="stam-fill"></i></div>
+  </div>
+  <canvas id="minimap" width="196" height="196"></canvas>
+  <div id="prompt">WASD move · mouse look · E interact · F rover · G glider · Q quests · M map</div>
+  <div id="banner"></div>
+  <div id="toast"></div>
+</div>
+<div id="title">
+  <p class="eyebrow">Aurelia Isles</p>
+  <h1>Sunward Drift</h1>
+  <p>Mina carries the dawn spark across harbor, ridge, canopy, ruins and the ember forge. Walk, drive the Solar Rover, or glide the thermals.</p>
+  <button id="btn-new" type="button">Begin journey</button>
+  <button id="btn-continue" type="button" hidden>Continue</button>
+</div>
+<div id="pause" hidden>
+  <h2>Paused</h2>
+  <button id="btn-resume" type="button">Resume</button>
+  <button id="btn-save" type="button">Save</button>
+  <p class="hint">Esc resumes · progress also saves as you discover regions</p>
+</div>
+<div id="dialogue" hidden>
+  <div id="dlg-name">Elder Sera</div>
+  <p id="dlg-text"></p>
+  <button id="dlg-next" type="button">Continue</button>
+</div>
+<div id="quest-log" hidden>
+  <h2>Quest Log</h2>
+  <ul id="quest-list"></ul>
+</div>
+<div id="world-map" hidden>
+  <h2>Aurelia Isles</h2>
+  <canvas id="map-canvas" width="640" height="640"></canvas>
+  <p class="hint">Fog lifts as you travel. Gold line is the GPS route. Click a lit waystone to fast travel.</p>
+</div>
+<div id="inventory" hidden>
+  <h2>Satchel</h2>
+  <ul id="inv-list"></ul>
+</div>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
