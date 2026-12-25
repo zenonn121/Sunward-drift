@@ -121,12 +121,22 @@ function windmills(g) {
     add(g, box(1.2 * s, 2.2 * s, 0.2, 0x5a3420), x, 2.2 * s, z + 2.3 * s);
     const blades = new THREE.Group();
     blades.position.set(x, 13.2 * s, z + 2.5 * s);
+    blades.rotation.y = 0.85;
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.28 * s, 0.28 * s, 0.42 * s, 8), mat(0x5a4030));
+    hub.rotation.x = Math.PI / 2;
+    blades.add(hub);
     for (let i = 0; i < 4; i += 1) {
-      const sail = box(0.7 * s, 8.6 * s, 0.12, 0xf7f1e2);
-      sail.position.y = 4.1 * s;
       const arm = new THREE.Group();
       arm.rotation.z = (i * Math.PI) / 2;
-      arm.add(sail);
+      const spar = box(0.16 * s, 8.4 * s, 0.16 * s, 0x6a4a30);
+      spar.position.y = 4.3 * s;
+      const cloth = box(1.55 * s, 6.6 * s, 0.06 * s, 0xf6efe0, { emissive: 0x6a5840, emissiveIntensity: 0.22 });
+      cloth.position.set(0.72 * s, 4.5 * s, 0.04 * s);
+      const rail = box(1.7 * s, 0.1 * s, 0.1 * s, 0x6a4a30);
+      rail.position.set(0.7 * s, 7.6 * s, 0);
+      const railLow = rail.clone();
+      railLow.position.y = 1.5 * s;
+      arm.add(spar, cloth, rail, railLow);
       blades.add(arm);
     }
     blades.userData.spin = 0.65 + s * 0.18;

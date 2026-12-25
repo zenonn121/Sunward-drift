@@ -42,7 +42,7 @@ renderer.toneMapping = THREE.NoToneMapping;
 renderer.toneMappingExposure = 1.08;
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(56, 1, 0.2, 980);
+const camera = new THREE.PerspectiveCamera(56, 1, 0.45, 980);
 const lights = createLighting(scene);
 const sky = createSky();
 scene.add(sky);
@@ -380,6 +380,13 @@ function frame(now) {
   if (shot && hero.pose) poseHero(hero, hero.pose);
   rover.group.position.set(rover.x, rover.y, rover.z);
   rover.group.rotation.y = rover.yaw;
+  rover.group.scale.setScalar(shot === 'cover' ? 1.46 : 1);
+  heroContact.position.set(hero.x, hero.y + 0.04, hero.z);
+  heroContact.visible = !game.driving && !game.glider.active;
+  heroContact.scale.setScalar(shot === 'cover' ? 1.7 : 1.15);
+  roverContact.position.set(rover.x, rover.y + 0.05, rover.z);
+  roverContact.visible = !game.glider.active;
+  roverContact.scale.setScalar(shot === 'cover' ? 1.4 : 1);
   glider.wing.visible = Boolean(game.glider.active);
   if (game.glider.active) {
     glider.wing.position.set(hero.x, hero.y + 2.4, hero.z);
@@ -387,7 +394,7 @@ function frame(now) {
   }
   particles.birds.visible = false;
   if (shot && game.shotCam) {
-    camera.fov = shot === 'night' ? 70 : shot === 'cover' ? 74 : shot === 'rover' ? 58 : 56;
+    camera.fov = shot === 'night' ? 70 : shot === 'cover' ? 68 : (shot === 'rover' || shot === 'glider') ? 58 : 56;
     camera.updateProjectionMatrix();
     camera.position.set(game.shotCam.x, game.shotCam.y, game.shotCam.z);
     camera.lookAt(game.shotCam.lx, game.shotCam.ly, game.shotCam.lz);
@@ -429,15 +436,18 @@ function frame(now) {
   updateLife(life, now / 1000, game.night, body);
   if (shot === 'cover') {
     life.birds.forEach((b, i) => {
-      b.mesh.visible = i < 6;
-      if (i < 6) {
-        b.mesh.scale.setScalar(3.4 + (i % 3) * 0.28);
-        b.mesh.rotation.set(0.02, 0.35 + i * 0.04, (i % 2 === 0 ? 0.18 : -0.14));
-        b.wing.rotation.z = i % 2 === 0 ? 0.55 : -0.42;
-        b.mesh.position.set(238 + i * 2.0, 64 + (i % 3) * 1.3, 208 + i * 1.2);
+      b.mesh.visible = i < 5;
+      if (i < 5) {
+        b.mesh.scale.setScalar(2.05);
+        b.mesh.rotation.set(0.08, 0.7 + i * 0.05, i % 2 === 0 ? 0.16 : -0.12);
+        b.wing.rotation.z = i % 2 === 0 ? 0.42 : -0.36;
+        b.mesh.position.set(198 + i * 2.6, heightAt(198, 204) + 19.6 + (i % 3) * 1.1, 206.5 - i * 1.4);
       }
     });
   }
+  life.birds.forEach((b) => {
+    if (b.mesh.position.distanceTo(camera.position) < 9) b.mesh.visible = false;
+  });
   if (((now / 80) | 0) % 3 === 0) updateScatter(scatter, now / 1000);
   updateNpcMeshes(npcs, now / 1000);
   if (shot === 'night') {
@@ -520,7 +530,65 @@ if (shot === 'cover') {
   };
   frameTree(154.8, 214.6, 1.55);
   frameTree(152.4, 219.2, 1.25);
+  const dress = new THREE.Group();
+  const soil = new THREE.MeshStandardMaterial({ color: 0xc4a46a, roughness: 0.92 });
+  const stone = new THREE.MeshStandardMaterial({ color: 0x8a8178, roughness: 0.9 });
+  const wood = new THREE.MeshStandardMaterial({ color: 0x7a5432, roughness: 0.82 });
+  for (let i = 0; i < 10; i += 1) {
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.08, 0.74), soil);
+    const x = 173.2 + i * 1.05;
+    const z = 211.4 - i * 0.48;
+    slab.position.set(x, heightAt(x, z) + 0.05, z);
+    slab.rotation.y = -0.38;
+    dress.add(slab);
+  }
+  for (const [x, z, s] of [[171.4, 210.8, 1.15], [176.6, 209.2, 0.85], [182.8, 208.6, 1.0], [188.4, 205.4, 0.75], [169.8, 208.2, 0.7], [191.6, 207.8, 0.9], [186.2, 210.4, 0.65]]) {
+    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.55 * s, 0), stone);
+    rock.position.set(x, heightAt(x, z) + 0.28 * s, z);
+    rock.rotation.set(0.3, x, 0.2);
+    dress.add(rock);
+  }
+  for (let i = 0; i < 8; i += 1) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 1.2, 6), wood);
+    const x = 171.2 + i * 1.45;
+    const z = 212.2 - i * 0.22;
+    post.position.set(x, heightAt(x, z) + 0.58, z);
+    dress.add(post);
+    if (i < 7) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.07, 0.07), wood);
+      rail.position.set(x + 0.72, heightAt(x, z) + 0.86, z - 0.1);
+      rail.rotation.y = -0.14;
+      dress.add(rail);
+      const railLow = rail.clone();
+      railLow.position.y = heightAt(x, z) + 0.48;
+      dress.add(railLow);
+    }
+  }
+  const bloomCols = [0xff6b8a, 0xffc44a, 0xff8f3a, 0xe36ad4];
+  for (let i = 0; i < 48; i += 1) {
+    const x = 170.6 + (i % 12) * 1.35 + (i % 3) * 0.22;
+    const z = 204.8 + Math.floor(i / 12) * 1.15;
+    const stem = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.025, 0.03, 0.28, 5),
+      new THREE.MeshStandardMaterial({ color: 0x3d7a32, roughness: 0.8 }),
+    );
+    stem.position.set(x, heightAt(x, z) + 0.16, z);
+    const bloom = new THREE.Mesh(
+      new THREE.SphereGeometry(0.11, 7, 6),
+      new THREE.MeshStandardMaterial({ color: bloomCols[i % 4], roughness: 0.48 }),
+    );
+    bloom.position.set(x, heightAt(x, z) + 0.34, z);
+    dress.add(stem, bloom);
+  }
+  dress.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  scene.add(dress);
 }
+const contactMat = new THREE.MeshBasicMaterial({ color: 0x1a140e, transparent: true, opacity: 0.28, depthWrite: false });
+const heroContact = new THREE.Mesh(new THREE.CircleGeometry(0.85, 18), contactMat);
+heroContact.rotation.x = -Math.PI / 2;
+const roverContact = new THREE.Mesh(new THREE.CircleGeometry(1.7, 18), contactMat.clone());
+roverContact.rotation.x = -Math.PI / 2;
+scene.add(heroContact, roverContact);
 if (shot === 'cover' && game.shotCam) {
   const sun = sunDirection(game.time);
   const camX = game.shotCam.x;

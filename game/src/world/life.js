@@ -25,24 +25,30 @@ export function createLife() {
     clouds.push(c);
   }
   const birds = [];
-  const birdMat = new THREE.MeshBasicMaterial({ color: 0x1c1612 });
-  const wingMat = new THREE.MeshBasicMaterial({ color: 0x241c16, side: THREE.DoubleSide });
+  const birdMat = new THREE.MeshBasicMaterial({ color: 0x6a5344 });
+  const wingMat = new THREE.MeshBasicMaterial({ color: 0x8a6a52, side: THREE.DoubleSide });
+  const tipMat = new THREE.MeshBasicMaterial({ color: 0xc4a07a, side: THREE.DoubleSide });
   for (let i = 0; i < 11; i += 1) {
     const b = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.72, 6), birdMat);
-    body.rotation.x = Math.PI / 2;
-    const wingL = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.045, 0.38), wingMat);
-    wingL.position.set(-0.78, 0.04, 0);
-    wingL.rotation.z = 0.52;
-    const wingR = wingL.clone();
-    wingR.position.x = 0.78;
-    wingR.rotation.z = -0.52;
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), birdMat);
+    body.scale.set(1.7, 0.7, 0.8);
     const wing = new THREE.Group();
-    wing.add(wingL, wingR);
+    for (const side of [-1, 1]) {
+      const vane = new THREE.Mesh(new THREE.CircleGeometry(0.42, 8), wingMat);
+      vane.scale.set(1.15, 0.38, 1);
+      vane.position.set(side * 0.48, 0.02, 0);
+      vane.rotation.x = -Math.PI / 2;
+      vane.rotation.z = side * 0.35;
+      const tip = new THREE.Mesh(new THREE.CircleGeometry(0.18, 7), tipMat);
+      tip.scale.set(1.1, 0.32, 1);
+      tip.position.set(side * 0.86, 0.03, -0.02);
+      tip.rotation.x = -Math.PI / 2;
+      wing.add(vane, tip);
+    }
     b.add(body, wing);
-    b.scale.setScalar(2.1);
+    b.scale.setScalar(1.15);
     root.add(b);
-    birds.push({ mesh: b, wing, phase: i * 0.62, radius: 16 + (i % 4) * 5 });
+    birds.push({ mesh: b, wing, phase: i * 0.62, radius: 28 + (i % 4) * 6 });
   }
   const boats = [];
   for (const [x, z, yaw] of [[154, 524, 0.4], [142, 532, -0.3], [188, 528, 1.1], [176, 536, 0.2]]) {
@@ -85,9 +91,10 @@ export function updateLife(life, t, night, hero) {
   }
   for (const b of life.birds) {
     const a = t * 0.38 + b.phase;
-    b.mesh.position.set(hero.x + Math.cos(a) * b.radius, hero.y + 12 + Math.sin(a * 1.6) * 2.2, hero.z + Math.sin(a) * (b.radius * 0.8));
+    b.mesh.position.set(hero.x + Math.cos(a) * b.radius, hero.y + 18 + Math.sin(a * 1.6) * 1.6, hero.z + Math.sin(a) * (b.radius * 0.8));
     b.mesh.rotation.y = -a + Math.PI / 2;
-    b.wing.rotation.z = Math.sin(t * 11 + b.phase) * 0.55;
+    b.wing.rotation.z = Math.sin(t * 9 + b.phase) * 0.42;
+    b.mesh.scale.setScalar(1.15);
     b.mesh.visible = night < 0.55;
   }
   for (let i = 0; i < life.boats.length; i += 1) {

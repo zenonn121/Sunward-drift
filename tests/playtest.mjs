@@ -1,27 +1,16 @@
 // Fresh-load playthrough for Sunward Drift. No screenshot staging and no save.
 // Run from the repo root: node tests/playtest.mjs
-// Playwright is resolved from PLAYWRIGHT_MODULE, ./node_modules, or /tmp/pw/node_modules.
+// Playwright comes from the installed package, or from the fixed /tmp/pw fallback.
 
-import { createRequire } from 'node:module';
-import { pathToFileURL } from 'node:url';
-
-const require = createRequire(import.meta.url);
-function loadPlaywright() {
-  const candidates = [
-    process.env.PLAYWRIGHT_MODULE,
-    'playwright',
-    '/tmp/pw/node_modules/playwright/index.mjs',
-  ].filter(Boolean);
-  for (const id of candidates) {
-    try {
-      if (id.startsWith('/') || id.startsWith('.')) return pathToFileURL(id).href;
-      return pathToFileURL(require.resolve(id)).href;
-    } catch { /* try the next location */ }
+async function loadPlaywright() {
+  try {
+    return await import('playwright');
+  } catch {
+    return await import('/tmp/pw/node_modules/playwright/index.mjs');
   }
-  throw new Error('Playwright is not installed. Set PLAYWRIGHT_MODULE to its index.mjs.');
 }
 
-const { chromium } = await import(loadPlaywright());
+const { chromium } = await loadPlaywright();
 
 const BASE = process.env.SUNWARD_URL || 'http://127.0.0.1:8080/';
 const errors = [];

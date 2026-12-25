@@ -59,26 +59,7 @@ export function applyShot(game, name) {
     }
     return;
   }
-  if (name === 'rover') {
-    game.driving = false;
-    game.glider.active = false;
-    game.hero.x = 206.4; game.hero.z = 246.8; game.hero.y = heightAt(206.4, 246.8);
-    game.hero.pose = 'cover';
-    game.rover.x = 212.6; game.rover.z = 244.2; game.rover.y = heightAt(212.6, 244.2);
-    game.rover.yaw = -0.85;
-    game.time = 0.31;
-    game.quests.chapter = 2;
-    game.quests.active = 'relay';
-    game.modeLabel = 'On foot';
-    const cam = { x: 203.4, y: heightAt(203.4, 250.2) + 1.7, z: 250.2 };
-    game.hero.yaw = faceToward(game.hero.x, game.hero.z, cam.x, cam.z, 0.42);
-    game.shotCam = {
-      x: cam.x, y: cam.y, z: cam.z,
-      lx: 213.8, ly: heightAt(212.6, 244.2) + 1.7, lz: 243.4,
-    };
-    return;
-  }
-  if (name === 'glider') {
+  if (name === 'rover' || name === 'glider') {
     game.glider.active = true;
     game.glider.unlocked = true;
     game.hero.x = 268; game.hero.z = 236; game.hero.y = heightAt(268, 236) + 16;
@@ -88,11 +69,11 @@ export function applyShot(game, name) {
     game.quests.chapter = 3;
     game.quests.active = 'relay';
     game.modeLabel = 'Gliding';
-    const cam = { x: 260.2, y: game.hero.y + 3.4, z: 226.4 };
-    game.hero.yaw = faceToward(game.hero.x, game.hero.z, cam.x, cam.z, 0.7);
+    const cam = { x: 260.6, y: game.hero.y + 2.15, z: 227.4 };
+    game.hero.yaw = faceToward(game.hero.x, game.hero.z, cam.x, cam.z, 0.58);
     game.shotCam = {
       x: cam.x, y: cam.y, z: cam.z,
-      lx: 270.2, ly: game.hero.y + 1.7, lz: 237.0,
+      lx: 270.6, ly: game.hero.y + 1.45, lz: 237.2,
     };
     return;
   }
@@ -113,15 +94,15 @@ export function applyShot(game, name) {
   }
   game.hero.x = 176.8; game.hero.z = 209.0; game.hero.y = heightAt(176.8, 209.0);
   game.hero.pose = 'cover';
-  game.rover.x = 184.6; game.rover.z = 206.6; game.rover.y = heightAt(184.6, 206.6);
-  game.rover.yaw = -0.45;
+  game.rover.x = 186.2; game.rover.z = 208.2; game.rover.y = heightAt(186.2, 208.2);
+  game.rover.yaw = -0.55;
   game.time = 0.278;
   game.quests.chapter = 1;
   game.quests.active = 'relay';
-  const cam = { x: 170.4, y: heightAt(170.4, 213.2) + 1.28, z: 213.2 };
+  const cam = { x: 166.4, y: heightAt(166.4, 217.6) + 1.62, z: 217.6 };
   game.hero.yaw = faceToward(game.hero.x, game.hero.z, cam.x, cam.z, 0.42);
   game.shotCam = {
     x: cam.x, y: cam.y, z: cam.z,
-    lx: 220.0, ly: heightAt(176.8, 209.0) + 28.6, lz: 196.2,
+    lx: 211.6, ly: heightAt(176.8, 209.0) + 23.6, lz: 193.8,
   };
 }

@@ -50,13 +50,13 @@ void main() {
   vec3 c = texture2D(uTex, vUv).rgb;
   vec3 b = texture2D(uBloom, vUv).rgb;
   c += b * uBloomAmt;
-  c *= mix(1.22, 1.08, uNight);
+  c *= mix(1.3, 1.12, uNight);
   c = aces(c);
-  c = pow(max(c, vec3(0.0)), vec3(0.92));
-  c *= mix(vec3(1.06, 1.0, 0.94), vec3(0.90, 0.95, 1.08), uNight);
-  c = mix(c, c * vec3(1.10, 1.0, 0.88), uWarm * 0.42);
+  c = pow(max(c, vec3(0.0)), vec3(0.88));
+  c *= mix(vec3(1.1, 1.02, 0.92), vec3(0.90, 0.95, 1.08), uNight);
+  c = mix(c, c * vec3(1.14, 1.01, 0.84), uWarm * 0.52);
   float l = dot(c, vec3(0.299, 0.587, 0.114));
-  c = mix(vec3(l), c, 1.16);
+  c = mix(vec3(l), c, 1.24);
   vec2 q = vUv * 2.0 - 1.0;
   float vig = smoothstep(1.45, 0.42, dot(q, q));
   c *= mix(0.84, 1.0, vig);
@@ -123,7 +123,7 @@ export function renderPost(post, scene, camera, night, golden) {
   draw(post, post.blurMat, post.bright);
   post.gradeMat.uniforms.uTex.value = post.color.texture;
   post.gradeMat.uniforms.uBloom.value = post.bright.texture;
-  post.gradeMat.uniforms.uBloomAmt.value = night > 0.5 ? 0.55 : 0.28;
+  post.gradeMat.uniforms.uBloomAmt.value = night > 0.5 ? 0.6 : 0.34;
   post.gradeMat.uniforms.uWarm.value = golden;
   post.gradeMat.uniforms.uNight.value = night;
   draw(post, post.gradeMat, null);
