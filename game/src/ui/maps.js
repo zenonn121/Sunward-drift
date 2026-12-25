@@ -4,8 +4,8 @@ import { LANDMARKS, ROADS, WORLD, biomeAt, heightAt } from '../world/terrain.js'
 import { NPCS } from '../gameplay/npcs.js';
 
 const RGB = {
-  water: [22, 118, 156], beach: [236, 210, 132], road: [138, 108, 74], snow: [240, 245, 250],
-  volcano: [128, 56, 42], highland: [162, 146, 82], forest: [36, 138, 64], marsh: [64, 120, 98], meadow: [104, 182, 76],
+  water: [18, 108, 150], beach: [242, 214, 138], road: [156, 116, 72], snow: [242, 246, 252],
+  volcano: [142, 58, 40], highland: [172, 150, 78], forest: [28, 128, 58], marsh: [58, 124, 100], meadow: [96, 176, 68],
 };
 
 function shadeRgb(x, z, rgb) {

@@ -6,9 +6,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #07141c; col
 }
 #quest-card {
   left: 18px; top: 16px; width: min(360px, 40vw);
-  background: linear-gradient(180deg, rgba(10,18,28,.9), rgba(10,18,28,.68));
-  border: 1px solid rgba(255, 210, 120, .55); border-radius: 14px; padding: 12px 14px;
-  box-shadow: 0 10px 28px rgba(0,0,0,.28);
+  background: linear-gradient(180deg, rgba(12,22,32,.92), rgba(10,18,28,.7));
+  border: 1px solid rgba(255, 210, 120, .62); border-radius: 16px; padding: 12px 14px;
+  box-shadow: 0 12px 32px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.08);
 }
 .kicker { color: #ffd56a; font-size: 12px; letter-spacing: .16em; font-weight: 700; }
 #quest-title { font-size: 20px; margin-top: 3px; }
@@ -30,7 +30,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #07141c; col
 #minimap {
   left: 18px; bottom: 18px; width: 196px; height: 196px;
   border: 3px solid #f0d27a; border-radius: 50%; background: #0b3a4a;
-  box-shadow: 0 10px 28px rgba(0,0,0,.4);
+  box-shadow: 0 10px 28px rgba(0,0,0,.4), 0 0 0 6px rgba(12, 28, 36, .55);
 }
 #prompt { left: 230px; bottom: 28px; font-size: 14px; text-shadow: 0 1px 4px #000; }
 #banner {
@@ -49,10 +49,16 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #07141c; col
   position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
   background: rgba(6, 12, 18, .55); text-align: center; padding: 24px;
 }
+#title {
+  background:
+    radial-gradient(ellipse at 50% 18%, rgba(255, 196, 96, .28), transparent 42%),
+    linear-gradient(180deg, rgba(8, 16, 28, .28), rgba(6, 12, 18, .72));
+}
+.features { list-style: none; padding: 0; margin: 8px 0 4px; color: #f4efe4; opacity: .92; }
+.features li { margin: 4px 0; }
 #world-map:not([hidden]) { padding-right: 0; }
 #minimap[hidden] { display: none; }
-#quest-log:not([hidden]) { background: transparent; align-items: flex-end; padding: 72px 22px 22px; pointer-events: none; }
-#quest-log:not([hidden]) ul { width: min(360px, 32vw); }
+#quest-card[hidden], #status-card[hidden], #compass-bar[hidden], #prompt[hidden] { display: none !important; }
 #title[hidden], #pause[hidden], #dialogue[hidden], #quest-log[hidden], #world-map[hidden], #inventory[hidden], #craft[hidden], #journal[hidden] { display: none !important; }
 #title h1 { font-size: clamp(42px, 7vw, 68px); margin: 0; color: #ffd56a; letter-spacing: .06em; }
 .eyebrow { letter-spacing: .28em; color: #9fe7e0; }
@@ -67,6 +73,9 @@ button:focus { outline: 3px solid #fff4c8; outline-offset: 3px; }
   font-size: 14px;
 }
 #quest-log li.active { border-color: #ffd56a; }
+#quest-log:not([hidden]) { background: transparent; align-items: flex-end; justify-content: flex-start; padding: 48px 16px 10px; pointer-events: none; }
+#quest-log:not([hidden]) ul { width: min(328px, 28vw); max-height: calc(100vh - 58px); overflow: hidden; }
+#quest-log ul li { padding: 4px 8px; margin: 2px 0; font-size: 12px; line-height: 1.25; }
 #map-canvas { width: min(620px, 62vw); height: min(620px, 68vh); border: 3px solid #f0d27a; border-radius: 12px; pointer-events: auto; cursor: pointer; }
 #dialogue { justify-content: flex-end; padding-bottom: 14px; background: linear-gradient(transparent 78%, rgba(6,12,18,.88)); }
 #dialogue p { margin: 4px 0 8px; }
