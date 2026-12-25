@@ -15,6 +15,7 @@ varying vec3 vDir;
 uniform float uTime;
 uniform float uNight;
 uniform float uGolden;
+uniform float uOvercast;
 uniform vec3 uSun;
 float hash(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -31,16 +32,19 @@ void main() {
   vec3 top = mix(mix(dayTop, goldTop, uGolden), nightTop, uNight);
   vec3 hor = mix(mix(dayHor, goldHor, uGolden), nightHor, uNight);
   vec3 col = mix(hor, top, smoothstep(-0.02, 0.62, h));
+  vec3 cloudGrey = mix(vec3(0.62, 0.68, 0.74), vec3(0.42, 0.48, 0.54), smoothstep(-0.02, 0.7, h));
+  col = mix(col, cloudGrey, uOvercast * 0.78);
   float sunDot = max(dot(d, normalize(uSun)), 0.0);
   float ang = acos(clamp(sunDot, 0.0, 1.0));
   float disc = 1.0 - smoothstep(0.018, 0.026, ang);
   float rim = (1.0 - smoothstep(0.026, 0.048, ang)) * (1.0 - disc);
   float halo = exp(-ang * ang * 90.0);
   float glow = exp(-ang * 4.2);
-  col += glow * mix(vec3(0.42, 0.18, 0.04), vec3(0.04, 0.05, 0.1), uNight) * (0.55 - uNight * 0.3);
-  col += halo * mix(vec3(1.0, 0.62, 0.18), vec3(0.7, 0.78, 1.0), uNight) * 0.72;
-  col += rim * mix(vec3(1.0, 0.7, 0.22), vec3(0.85, 0.9, 1.0), uNight) * 0.85;
-  col = mix(col, mix(vec3(1.0, 0.86, 0.38), vec3(0.94, 0.96, 1.0), uNight), disc);
+  float sunVis = 1.0 - uOvercast * 0.82;
+  col += glow * mix(vec3(0.42, 0.18, 0.04), vec3(0.04, 0.05, 0.1), uNight) * (0.55 - uNight * 0.3) * sunVis;
+  col += halo * mix(vec3(1.0, 0.62, 0.18), vec3(0.7, 0.78, 1.0), uNight) * 0.72 * sunVis;
+  col += rim * mix(vec3(1.0, 0.7, 0.22), vec3(0.85, 0.9, 1.0), uNight) * 0.85 * sunVis;
+  col = mix(col, mix(vec3(1.0, 0.86, 0.38), vec3(0.94, 0.96, 1.0), uNight), disc * sunVis);
   vec3 moonDir = normalize(-uSun + vec3(0.12, 0.28, -0.08));
   float moon = smoothstep(0.9965, 0.9991, dot(d, moonDir));
   float moonGlow = pow(max(dot(d, moonDir), 0.0), 18.0);
@@ -65,6 +69,7 @@ export function createSky() {
       uTime: { value: 0 },
       uNight: { value: 0 },
       uGolden: { value: 0 },
+      uOvercast: { value: 0 },
       uSun: { value: new THREE.Vector3(0.3, 0.6, 0.2) },
     },
     vertexShader: VERT,
@@ -75,12 +80,13 @@ export function createSky() {
   return new THREE.Mesh(new THREE.SphereGeometry(520, 72, 48), mat);
 }
 
-export function updateSky(sky, timeOfDay, sunDir) {
+export function updateSky(sky, timeOfDay, sunDir, weather = 'clear') {
   const night = timeOfDay > 0.78 || timeOfDay < 0.18 ? 1 : Math.max(0, (Math.abs(timeOfDay - 0.5) - 0.2) * 3.4);
   const golden = Math.max(0, 1 - Math.abs(timeOfDay - 0.27) * 6.2) + Math.max(0, 1 - Math.abs(timeOfDay - 0.72) * 6.2);
   sky.material.uniforms.uTime.value = timeOfDay;
   sky.material.uniforms.uNight.value = Math.min(1, night);
-  sky.material.uniforms.uGolden.value = Math.min(1, golden);
+  sky.material.uniforms.uGolden.value = Math.min(1, golden) * (weather === 'clear' ? 1 : 0.25);
+  sky.material.uniforms.uOvercast.value = weather === 'storm' ? 0.92 : weather === 'rain' ? 0.7 : 0;
   if (sunDir.lengthSq() > 0) sky.material.uniforms.uSun.value.copy(sunDir);
   return { night: Math.min(1, night), golden: Math.min(1, golden) };
 }

@@ -19,6 +19,18 @@ function discMap() {
 
 const DISC = discMap();
 
+function rainLines(count) {
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 6), 3));
+  const mat = new THREE.LineBasicMaterial({
+    color: 0xd7e8f6, transparent: true, opacity: 0.55, depthWrite: false,
+  });
+  const lines = new THREE.LineSegments(geo, mat);
+  lines.frustumCulled = false;
+  lines.userData.count = count;
+  return lines;
+}
+
 function cloud(count, color, size, additive = false) {
   const geo = new THREE.BufferGeometry();
   const pos = new Float32Array(count * 3);
@@ -38,7 +50,7 @@ export function createParticles() {
     flies: cloud(110, 0xf2ff9a, 0.72, true),
     dust: cloud(48, 0xe8d8b0, 0.22),
     sparks: cloud(42, 0xff9a3a, 0.48, true),
-    rain: cloud(220, 0xc8d8ea, 0.18),
+    rain: rainLines(980),
   };
 }
 
@@ -77,13 +89,21 @@ export function updateParticles(pack, t, night, hero, weather) {
   });
   const raining = weather === 'rain' || weather === 'storm';
   pack.rain.visible = raining;
-  pack.rain.material.opacity = weather === 'storm' ? 0.7 : 0.45;
+  pack.rain.material.opacity = weather === 'storm' ? 0.7 : 0.58;
   if (raining) {
-    set(pack.rain, (a, i) => {
-      a[i * 3] = hero.x + ((i * 17) % 40) - 20;
-      a[i * 3 + 1] = hero.y + 14 - ((t * (weather === 'storm' ? 18 : 12) + i) % 16);
-      a[i * 3 + 2] = hero.z + ((i * 13) % 40) - 20;
-    });
+    const fall = weather === 'storm' ? 26 : 18;
+    const len = weather === 'storm' ? 1.15 : 0.85;
+    const arr = pack.rain.geometry.attributes.position.array;
+    const count = pack.rain.userData.count;
+    for (let i = 0; i < count; i += 1) {
+      const x = hero.x + ((i * 17) % 52) - 26;
+      const y = hero.y + 16 - ((t * fall + i * 0.41) % 20);
+      const z = hero.z + ((i * 13) % 52) - 26;
+      const o = i * 6;
+      arr[o] = x; arr[o + 1] = y; arr[o + 2] = z;
+      arr[o + 3] = x + 0.08; arr[o + 4] = y - len; arr[o + 5] = z + 0.04;
+    }
+    pack.rain.geometry.attributes.position.needsUpdate = true;
   }
 }
 

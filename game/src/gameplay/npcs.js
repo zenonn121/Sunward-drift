@@ -4,11 +4,13 @@ import * as THREE from 'three';
 import { heightAt } from '../world/terrain.js';
 
 export const NPCS = [
-  { id: 'sera', name: 'Elder Sera', x: 168, z: 458, color: 0xc45a78, hat: 0xf0d8a0, lines: ['The dawn spark is yours, Mina.', 'Carry it ridge, ruins, peak, lighthouse, then the forge.', 'The isles answer when the relay is whole.'] },
+  { id: 'sera', name: 'Elder Sera', x: 168, z: 458, color: 0xc45a78, hat: 0xf0d8a0, lines: ['The dawn spark is yours, Mina.', 'Carry it ridge, ruins, peak, lighthouse, then the forge.', 'The isles answer when the relay is whole.', 'If the road feels long, the rover and the glider are yours to earn.'] },
   { id: 'toma', name: 'Toma Reed', x: 470, z: 270, color: 0x3a7a58, hat: 0x6a8a3a, lines: ['Walk with me to the harbor?', 'The road is safer with two lanterns.'] },
   { id: 'nia', name: 'Nia Vale', x: 522, z: 428, color: 0x6a58c8, hat: 0xd8c8ff, nightOnly: true, lines: ['The fireflies only gather after dusk.', 'Stand with me until the lamp steadies.'] },
   { id: 'bram', name: 'Bram Holt', x: 208, z: 196, color: 0xb07a32, hat: 0x3a2a1c, lines: ['If the rover is tuned, try the ridge trial.', 'Beat fifty-five seconds and the boost is yours.'] },
   { id: 'ira', name: 'Ira Moss', x: 376, z: 486, color: 0x4a8a9a, hat: 0x2a5a62, lines: ['The pillars wake in tide order: low, mid, high.', 'Miss the order and the hall stays drowned.'] },
+  { id: 'lumen', name: 'Lumen Pell', x: 486, z: 246, color: 0xd4783a, hat: 0xf0d27a, lines: ['Three canopy lanterns went dark in the last blow.', 'Light them and the road home stays kind.'] },
+  { id: 'pike', name: 'Pike Snow', x: 300, z: 92, color: 0x6a8aaa, hat: 0xe8f0f6, lines: ['Snowcrown forgets names unless a cairn remembers them.', 'Set the stones and the peak will answer.'] },
 ];
 
 function figure(color, hat) {

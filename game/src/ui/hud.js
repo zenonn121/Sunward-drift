@@ -6,6 +6,9 @@ import { paintMap } from './maps.js';
 
 export function bindHud() {
   return {
+    questCard: document.getElementById('quest-card'),
+    statusCard: document.getElementById('status-card'),
+    compassBar: document.getElementById('compass-bar'),
     questTitle: document.getElementById('quest-title'),
     questDetail: document.getElementById('quest-detail'),
     questKicker: document.getElementById('quest-kicker'),
@@ -29,6 +32,7 @@ export function bindHud() {
     craftList: document.getElementById('craft-list'),
     journal: document.getElementById('journal'),
     journalList: document.getElementById('journal-list'),
+    hud: document.getElementById('hud'),
     title: document.getElementById('title'),
     pause: document.getElementById('pause'),
     dialogue: document.getElementById('dialogue'),
@@ -53,8 +57,15 @@ export function drawHud(ui, game) {
   ui.prompt.textContent = game.prompt;
   const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
   const idx = Math.round(((game.yaw % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) / (Math.PI / 4)) % 8;
-  ui.compass.textContent = `${dirs[idx]}  ${game.objective.label}`;
+  const ox = game.objective?.x;
+  const oz = game.objective?.z;
+  const dist = Number.isFinite(ox) && Number.isFinite(oz) ? Math.hypot(game.x - ox, game.z - oz) : 0;
+  ui.compass.textContent = `${dirs[idx]}  ${game.objective.label}  ${dist.toFixed(0)}m`;
   ui.mini.hidden = Boolean(game.showMap);
+  ui.questCard.hidden = Boolean(game.showMap);
+  ui.statusCard.hidden = Boolean(game.showMap || game.showQuests);
+  ui.compassBar.hidden = Boolean(game.showMap);
+  ui.prompt.hidden = Boolean(game.showMap);
   if (!game.showMap && ((performance.now() / 180) | 0) !== ui.miniTick) {
     ui.miniTick = (performance.now() / 180) | 0;
     paintMap(ui.mini, game, false);
@@ -66,6 +77,7 @@ export function drawHud(ui, game) {
   ui.journal.hidden = !game.showJournal;
   ui.pause.hidden = !game.paused;
   ui.title.hidden = !game.title;
+  ui.hud.hidden = Boolean(game.title);
   if (game.showMap) paintMap(ui.mapCanvas, game, true);
   if (game.showQuests) {
     ui.questList.innerHTML = '';

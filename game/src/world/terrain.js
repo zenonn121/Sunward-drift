@@ -115,22 +115,23 @@ export function biomeColor(x, z) {
   const slope = Math.min(1, Math.hypot(hx, hz) * 0.18);
   let c;
   switch (b) {
-    case 'water': c = [0.10, 0.42, 0.55]; break;
-    case 'beach': c = [0.95, 0.84, 0.55]; break;
-    case 'road': c = [0.55, 0.42, 0.28]; break;
-    case 'snow': c = [0.93, 0.95, 0.98]; break;
-    case 'volcano': c = [0.28, 0.14, 0.11]; break;
-    case 'highland': c = [0.58, 0.54, 0.36]; break;
-    case 'forest': c = [0.16, 0.50 + n * 0.08, 0.24]; break;
-    case 'marsh': c = [0.28, 0.48, 0.38]; break;
-    default: c = [0.46 + n * 0.08, 0.70, 0.30];
+    case 'water': c = [0.08, 0.38, 0.52]; break;
+    case 'beach': c = [0.96, 0.86, 0.58]; break;
+    case 'road': c = [0.62, 0.46, 0.28]; break;
+    case 'snow': c = [0.94, 0.96, 0.99]; break;
+    case 'volcano': c = [0.34, 0.16, 0.12]; break;
+    case 'highland': c = [0.62, 0.56, 0.34]; break;
+    case 'forest': c = [0.12, 0.46 + n * 0.1, 0.22]; break;
+    case 'marsh': c = [0.26, 0.50, 0.40]; break;
+    default: c = [0.42 + n * 0.1, 0.68 + n * 0.04, 0.26];
   }
-  const rock = [0.42, 0.38, 0.34];
-  const k = slope * (b === 'snow' || b === 'beach' || b === 'road' ? 0.25 : 0.55);
+  const rock = [0.46, 0.40, 0.34];
+  const k = slope * (b === 'snow' || b === 'beach' || b === 'road' ? 0.28 : 0.62);
+  const valley = Math.max(0, 0.18 - h * 0.006);
   return [
-    c[0] * (1 - k) + rock[0] * k,
-    c[1] * (1 - k) + rock[1] * k,
-    c[2] * (1 - k) + rock[2] * k * (h > 20 ? 1.05 : 1),
+    (c[0] * (1 - k) + rock[0] * k) * (1 - valley),
+    (c[1] * (1 - k) + rock[1] * k) * (1 - valley * 0.85),
+    (c[2] * (1 - k) + rock[2] * k * (h > 20 ? 1.05 : 1)) * (1 - valley * 0.7),
   ];
 }
 
@@ -167,7 +168,7 @@ export function routeWaypoints(fromX, fromZ, toX, toZ) {
 }
 
 export function buildTerrainMesh() {
-  const cells = 168;
+  const cells = 188;
   const geo = new THREE.PlaneGeometry(WORLD, WORLD, cells, cells);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;

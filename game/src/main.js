@@ -26,6 +26,7 @@ import { buildShoreFoam, updateShoreFoam } from './world/coast.js';
 import { createLife, updateLife } from './world/life.js';
 import { buildLandmarks, updateLandmarks } from './world/landmarks.js';
 import { buildScatter, hideScatterNear, updateScatter } from './world/scatter.js';
+import { buildWonders, updateWonders, CAIRN } from './world/wonders.js';
 import { LANDMARKS, heightAt, routeWaypoints, buildTerrainMesh } from './world/terrain.js';
 import { createWater, updateWater } from './world/water.js';
 
@@ -34,7 +35,7 @@ const params = new URLSearchParams(location.search);
 const shot = params.get('shot');
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.35));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -53,6 +54,8 @@ const foam = buildShoreFoam();
 scene.add(foam);
 const scatter = buildScatter();
 scene.add(scatter);
+const wonders = buildWonders();
+scene.add(wonders.root);
 const landmarks = buildLandmarks();
 scene.add(landmarks.root);
 const particles = createParticles();
@@ -168,6 +171,8 @@ function interact() {
       game.quests.race.t = 0;
       toast(ui, 'Ridge trial started. Reach Windmill Ridge.');
     }
+    if (npc.id === 'lumen') game.quests.active = 'lanterns';
+    if (npc.id === 'pike') game.quests.active = 'cairn';
     audio.ui();
     return;
   }
@@ -215,6 +220,25 @@ function interact() {
       toast(ui, 'The Cinderpeak guardian bows.');
       grantXp(game.inv, 30);
     } else toast(ui, `Guardian staggers (${game.quests.guardianHits}/3).`);
+  }
+  if (!game.quests.lanterns) game.quests.lanterns = [false, false, false];
+  wonders.lanterns.forEach((lamp, i) => {
+    if (!game.quests.lanterns[i] && Math.hypot(body.x - lamp.x, body.z - lamp.z) < 3.6) {
+      game.quests.lanterns[i] = true;
+      lamp.lit = true;
+      grantXp(game.inv, 10);
+      toast(ui, `Canopy lantern lit (${game.quests.lanterns.filter(Boolean).length}/3).`);
+      audio.pickup();
+      feedback(feel, 'small');
+    }
+  });
+  if (!game.quests.cairn && Math.hypot(body.x - CAIRN.x, body.z - CAIRN.z) < 4.2) {
+    game.quests.cairn = true;
+    wonders.cairnLit = true;
+    grantXp(game.inv, 16);
+    toast(ui, 'Snowcrown cairn set.');
+    audio.pickup();
+    feedback(feel, 'medium');
   }
   for (const relic of game.relics) {
     if (!relic.taken && Math.hypot(body.x - relic.x, body.z - relic.z) < 3.2) {
@@ -280,6 +304,9 @@ function applyLoaded(data) {
   hero.x = data.hero.x; hero.z = data.hero.z; hero.y = heightAt(hero.x, hero.z);
   rover.x = data.rover.x; rover.z = data.rover.z;
   Object.assign(game.quests, data.quests);
+  if (!Array.isArray(game.quests.lanterns)) game.quests.lanterns = [false, false, false];
+  wonders.lanterns.forEach((lamp, i) => { lamp.lit = Boolean(game.quests.lanterns[i]); });
+  wonders.cairnLit = Boolean(game.quests.cairn);
   Object.assign(game.inv, data.inv);
   game.discovered = data.discovered || {};
   game.fog = data.fog || {};
@@ -350,7 +377,9 @@ function update(dt) {
   game.modeLabel = game.glider.active ? 'Gliding' : game.driving ? `Solar Rover  ${Math.abs(rover.speed * 3.2).toFixed(0)} km/h` : 'On foot';
   audio.setEngine(Math.abs(rover.speed), game.driving);
   const npc = nearestNpc(npcs, actor().x, actor().z, game.night);
-  game.prompt = npc ? `E  Talk to ${npc.name}` : 'E interact · F rover · G glider · P photo · Q quests · M map · I satchel';
+  const goal = objectiveOf(game.quests);
+  const dist = Math.hypot(actor().x - goal.x, actor().z - goal.z);
+  game.prompt = npc ? `E  Talk to ${npc.name}` : `E interact · F rover · G glider · P photo · Q quests · M map · I satchel  ·  ${goal.label} ${dist.toFixed(0)}m`;
 }
 
 function resize() {
@@ -380,7 +409,7 @@ function frame(now) {
   if (shot && hero.pose) poseHero(hero, hero.pose);
   rover.group.position.set(rover.x, rover.y, rover.z);
   rover.group.rotation.y = rover.yaw;
-  rover.group.scale.setScalar(shot === 'cover' ? 1.46 : 1);
+  rover.group.scale.setScalar(shot === 'cover' ? 1.46 : shot === 'drive' ? 1.52 : shot === 'snow' ? 1.18 : 1);
   heroContact.position.set(hero.x, hero.y + 0.04, hero.z);
   heroContact.visible = !game.driving && !game.glider.active;
   heroContact.scale.setScalar(shot === 'cover' ? 1.7 : 1.15);
@@ -394,17 +423,23 @@ function frame(now) {
   }
   particles.birds.visible = false;
   if (shot && game.shotCam) {
-    camera.fov = shot === 'night' ? 70 : shot === 'cover' ? 68 : (shot === 'rover' || shot === 'glider') ? 58 : 56;
+    camera.fov = shot === 'night' ? 70 : shot === 'cover' || shot === 'vista' || shot === 'glider' || shot === 'rover' ? 64 : (shot === 'drive' || shot === 'snow') ? 58 : 56;
     camera.updateProjectionMatrix();
     camera.position.set(game.shotCam.x, game.shotCam.y, game.shotCam.z);
     camera.lookAt(game.shotCam.lx, game.shotCam.ly, game.shotCam.lz);
   } else if (shot) snapCamera(rig, camera, body);
+  else if (game.title) {
+    camera.fov = 58;
+    camera.updateProjectionMatrix();
+    camera.position.set(148, heightAt(148, 512) + 11, 512);
+    camera.lookAt(176, heightAt(176, 456) + 5.5, 456);
+  }
   sky.position.copy(camera.position);
-  const skyState = updateSky(sky, game.time, new THREE.Vector3(0.3, 0.7, 0.2));
+  const skyState = updateSky(sky, game.time, new THREE.Vector3(0.3, 0.7, 0.2), game.weather);
   game.night = skyState.night;
   game.golden = skyState.golden;
-  const sunDir = updateLighting(lights, scene, body, game.time, game.night, game.golden);
-  updateSky(sky, game.time, sunDir);
+  const sunDir = updateLighting(lights, scene, body, game.time, game.night, game.golden, game.weather);
+  updateSky(sky, game.time, sunDir, game.weather);
   updateWater(water, now / 1000, game.night, camera, sunDir);
   updateShoreFoam(foam, now / 1000);
   heroLamp.position.set(body.x, body.y + 2.2, body.z);
@@ -422,6 +457,7 @@ function frame(now) {
   } else shotFill.intensity = 0;
   if (shot === 'cover' && scene.fog) scene.fog.density = 0.00038;
   updateLandmarks(landmarks, dt, game.night);
+  updateWonders(wonders, game.night);
   if (shot === 'night' && landmarks.beams[0]) {
     landmarks.beams[0].rotation.y = -0.40;
     landmarks.beams[0].rotation.x = 0.85;
@@ -505,6 +541,10 @@ game.relics = [
 try { scene.environment = buildEnvironment(renderer, sky); } catch { /* headless fallback */ }
 
 if (shot) applyShot(game, shot);
+if (shot) {
+  wonders.lanterns.forEach((lamp, i) => { lamp.lit = Boolean(game.quests.lanterns?.[i]); });
+  wonders.cairnLit = Boolean(game.quests.cairn);
+}
 if (shot === 'night') {
   const nia = npcs.find((n) => n.id === 'nia');
   if (nia) {
@@ -513,7 +553,7 @@ if (shot === 'night') {
     nia.mesh.rotation.y = Math.atan2(508.4 - nia.x, 412.6 - nia.z) - 0.28;
   }
 }
-if (shot && game.shotCam) hideScatterNear(scatter, game.shotCam.x, game.shotCam.z, shot === 'cover' ? 28 : 18);
+if (shot && game.shotCam) hideScatterNear(scatter, game.shotCam.x, game.shotCam.z, shot === 'cover' || shot === 'vista' || shot === 'glider' ? 22 : 12);
 if (shot === 'cover') {
   const frameTree = (x, z, s) => {
     const tree = new THREE.Group();

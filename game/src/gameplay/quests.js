@@ -4,6 +4,7 @@ import { LANDMARKS } from '../world/terrain.js';
 
 export const QUEST_IDS = [
   'relay', 'crates', 'shards', 'gears', 'lens', 'escort', 'race', 'photo', 'puzzle', 'fish', 'night', 'guardian',
+  'lanterns', 'cairn',
 ];
 
 export function createQuests() {
@@ -28,6 +29,8 @@ export function createQuests() {
     fish: 0,
     night: false,
     guardian: false,
+    lanterns: [false, false, false],
+    cairn: false,
     log: {},
   };
 }
@@ -46,6 +49,8 @@ export function questCatalog(q) {
     { id: 'fish', title: 'Glasswater Catch', kind: 'side', detail: `Land three glassfin (${q.fish}/3).` },
     { id: 'night', title: 'Firefly Vigil', kind: 'side', detail: q.night ? 'Vigil kept.' : 'Night only: meet Nia at the lighthouse lamp.' },
     { id: 'guardian', title: 'Cinderpeak Guardian', kind: 'side', detail: q.guardian ? 'Guardian calmed.' : 'Face the ember warden above Cinderpeak.' },
+    { id: 'lanterns', title: 'Canopy Lanterns', kind: 'side', detail: `Light the canopy lanterns (${(q.lanterns || []).filter(Boolean).length}/3).` },
+    { id: 'cairn', title: 'Snowcrown Cairn', kind: 'side', detail: q.cairn ? 'Cairn marked.' : 'Set the summit cairn on Snowcrown Peak.' },
   ];
 }
 
@@ -81,6 +86,8 @@ export function objectiveOf(q) {
     fish: { x: 540, z: 450 },
     night: { x: 528, z: 438 },
     guardian: { x: 338, z: 128 },
+    lanterns: { x: 492, z: 248 },
+    cairn: { x: 292, z: 86 },
   };
   const o = map[q.active] || { x: 168, z: 468 };
   return { x: o.x, z: o.z, label: questCatalog(q).find((i) => i.id === q.active)?.title || 'Objective' };
