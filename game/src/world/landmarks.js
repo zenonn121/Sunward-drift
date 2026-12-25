@@ -136,6 +136,15 @@ function windmills(g) {
   }
   lantern(g, -4, -2);
   lantern(g, 6, 4);
+  for (const [x, z, s] of [[-26, 18, 1.55], [22, 20, 1.45], [-28, -6, 1.35], [24, -12, 1.4], [-8, 24, 1.25]]) {
+    const tree = new THREE.Group();
+    tree.userData.ridgeTree = true;
+    add(tree, cyl(0.32 * s, 0.42 * s, 3.1 * s, 0x6b4326, 6), 0, 1.55 * s, 0);
+    add(tree, sph(2.3 * s, 0x2f9a45), 0, 3.8 * s, 0);
+    add(tree, sph(1.5 * s, 0x1f7a38), 0, 5.1 * s, 0);
+    tree.position.set(x, 0, z);
+    g.add(tree);
+  }
 }
 
 function observatory(g) {
@@ -179,6 +188,58 @@ function ruins(g) {
   lantern(g, -10, 0);
 }
 
+function beamMaterial(color, radius, length) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uColor: { value: new THREE.Color(color) },
+      uOpacity: { value: 0 },
+      uRadius: { value: radius },
+      uLength: { value: length },
+    },
+    vertexShader: `
+      varying float vAlong;
+      varying float vRadial;
+      varying vec3 vNormalV;
+      varying vec3 vViewV;
+      uniform float uLength;
+      void main() {
+        vAlong = clamp((position.y + uLength * 0.5) / uLength, 0.0, 1.0);
+        vRadial = length(position.xz);
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        vNormalV = normalize(normalMatrix * normal);
+        vViewV = normalize(-mv.xyz);
+        gl_Position = projectionMatrix * mv;
+      }
+    `,
+    fragmentShader: `
+      varying float vAlong;
+      varying float vRadial;
+      varying vec3 vNormalV;
+      varying vec3 vViewV;
+      uniform vec3 uColor;
+      uniform float uOpacity;
+      uniform float uRadius;
+      uniform float uLength;
+      void main() {
+        float along = 1.0 - vAlong;
+        float fade = pow(max(1.0 - along, 0.0), 1.7) * smoothstep(0.0, 0.04, along);
+        float reach = max(uRadius * max(along, 0.05), 0.2);
+        float r = clamp(vRadial / reach, 0.0, 1.4);
+        float shell = 1.0 - smoothstep(0.42, 1.08, r);
+        float facing = abs(dot(normalize(vNormalV), normalize(vViewV)));
+        float volume = mix(0.38, 1.0, pow(facing, 0.6));
+        float a = fade * shell * volume * uOpacity;
+        vec3 tint = uColor * (0.7 + fade * 0.75);
+        gl_FragColor = vec4(tint, a);
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+  });
+}
+
 function lighthouse(g) {
   add(g, cyl(7.2, 8.2, 2.2, 0x8a8680, 12), 0, 1.1, 0);
   add(g, cyl(3.5, 4.1, 8, 0xf4f0e8, 14), 0, 6.2, 0);
@@ -199,29 +260,19 @@ function lighthouse(g) {
   g.userData.lamp = glow;
   const beamRig = new THREE.Group();
   beamRig.position.set(0, 24, 0);
-  const beam = new THREE.Mesh(
-    new THREE.ConeGeometry(11, 78, 24, 1, true),
-    new THREE.MeshBasicMaterial({
-      color: 0xfff4cc, transparent: true, opacity: 0.0, depthWrite: false,
-      side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-    }),
-  );
-  beam.rotation.x = Math.PI / 2;
-  beam.position.set(0, 0, 39);
-  beamRig.rotation.x = -0.18;
-  const core = new THREE.Mesh(
-    new THREE.ConeGeometry(4.2, 72, 16, 1, true),
-    new THREE.MeshBasicMaterial({
-      color: 0xfffbe8, transparent: true, opacity: 0.0, depthWrite: false,
-      side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-    }),
-  );
-  core.rotation.x = Math.PI / 2;
-  core.position.set(0, 0, 36);
+  const beamMat = beamMaterial(0xffc888, 16.5, 118);
+  const coreMat = beamMaterial(0xffe2b0, 6.4, 108);
+  const beam = new THREE.Mesh(new THREE.ConeGeometry(16.5, 118, 36, 1, true), beamMat);
+  beam.rotation.x = -Math.PI / 2;
+  beam.position.set(0, 0, 59);
+  const core = new THREE.Mesh(new THREE.ConeGeometry(6.4, 108, 28, 1, true), coreMat);
+  core.rotation.x = -Math.PI / 2;
+  core.position.set(0, 0, 54);
+  beamRig.rotation.x = -0.42;
   beamRig.add(beam, core);
   g.add(beamRig);
   g.userData.beam = beamRig;
-  g.userData.beamMats = [beam.material, core.material];
+  g.userData.beamMats = [beamMat, coreMat];
   lantern(g, 6, 10);
   lantern(g, -6, 8);
 }
@@ -306,8 +357,8 @@ export function updateLandmarks(pack, dt, night) {
   }
   for (const group of pack.root.children) {
     if (!group.userData.beamMats) continue;
-    group.userData.beamMats[0].opacity = 0.05 + night * 0.42;
-    group.userData.beamMats[1].opacity = 0.08 + night * 0.62;
+    group.userData.beamMats[0].uniforms.uOpacity.value = 0.04 + night * 0.38;
+    group.userData.beamMats[1].uniforms.uOpacity.value = 0.06 + night * 0.5;
   }
   for (const lamp of pack.lamps) lamp.intensity = 0.45 + night * 3.2;
   for (const item of pack.lanterns) {

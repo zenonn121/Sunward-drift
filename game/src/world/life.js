@@ -25,18 +25,18 @@ export function createLife() {
     clouds.push(c);
   }
   const birds = [];
-  const birdMat = new THREE.MeshStandardMaterial({ color: 0x4a3a2c, roughness: 0.7 });
-  const wingMat = new THREE.MeshStandardMaterial({ color: 0xfff4e4, roughness: 0.55, side: THREE.DoubleSide });
+  const birdMat = new THREE.MeshBasicMaterial({ color: 0x1c1612 });
+  const wingMat = new THREE.MeshBasicMaterial({ color: 0x241c16, side: THREE.DoubleSide });
   for (let i = 0; i < 11; i += 1) {
     const b = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.85, 6), birdMat);
+    const body = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.72, 6), birdMat);
     body.rotation.x = Math.PI / 2;
-    const wingL = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.05, 0.42), wingMat);
-    wingL.position.set(-0.55, 0.05, 0);
-    wingL.rotation.z = 0.45;
+    const wingL = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.045, 0.38), wingMat);
+    wingL.position.set(-0.78, 0.04, 0);
+    wingL.rotation.z = 0.52;
     const wingR = wingL.clone();
-    wingR.position.x = 0.55;
-    wingR.rotation.z = -0.45;
+    wingR.position.x = 0.78;
+    wingR.rotation.z = -0.52;
     const wing = new THREE.Group();
     wing.add(wingL, wingR);
     b.add(body, wing);

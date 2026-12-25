@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { createAudio } from './audio/synth.js';
 import { createCameraRig, snapCamera, updateCameraRig } from './render/cameraRig.js';
 import { createFeel, feedback, updateFeel } from './render/feel.js';
-import { createLighting, updateLighting } from './render/lighting.js';
+import { createLighting, sunDirection, updateLighting } from './render/lighting.js';
 import { createParticles, updateParticles } from './render/particles.js';
 import { createSky, updateSky } from './render/sky.js';
 import { buildEnvironment } from './render/environment.js';
@@ -376,6 +376,7 @@ function frame(now) {
   hero.group.visible = !game.driving;
   hero.group.position.set(hero.x, hero.y, hero.z);
   hero.group.rotation.y = hero.yaw;
+  hero.group.scale.setScalar(shot === 'cover' ? 2.28 : 1.28);
   if (shot && hero.pose) poseHero(hero, hero.pose);
   rover.group.position.set(rover.x, rover.y, rover.z);
   rover.group.rotation.y = rover.yaw;
@@ -386,7 +387,7 @@ function frame(now) {
   }
   particles.birds.visible = false;
   if (shot && game.shotCam) {
-    camera.fov = shot === 'night' ? 64 : 56;
+    camera.fov = shot === 'night' ? 70 : shot === 'cover' ? 74 : shot === 'rover' ? 58 : 56;
     camera.updateProjectionMatrix();
     camera.position.set(game.shotCam.x, game.shotCam.y, game.shotCam.z);
     camera.lookAt(game.shotCam.lx, game.shotCam.ly, game.shotCam.lz);
@@ -401,28 +402,53 @@ function frame(now) {
   updateShoreFoam(foam, now / 1000);
   heroLamp.position.set(body.x, body.y + 2.2, body.z);
   heroLamp.intensity = game.night * 1.8;
+  if (shot === 'night') {
+    shotFill.position.set(515.2, heightAt(515, 423) + 2.7, 418.6);
+    shotFill.intensity = 12.4;
+    shotFill.distance = 26;
+    shotFill.color.set(0xffc888);
+  } else if (shot === 'cover') {
+    shotFill.position.set(173.4, heightAt(176.8, 209.0) + 2.25, 211.8);
+    shotFill.intensity = 5.4;
+    shotFill.distance = 16;
+    shotFill.color.set(0xffe0b0);
+  } else shotFill.intensity = 0;
+  if (shot === 'cover' && scene.fog) scene.fog.density = 0.00038;
   updateLandmarks(landmarks, dt, game.night);
   if (shot === 'night' && landmarks.beams[0]) {
-    landmarks.beams[0].rotation.y = Math.atan2(575 - 528, 455 - 438);
-    landmarks.beams[0].rotation.x = -0.72;
+    landmarks.beams[0].rotation.y = -0.40;
+    landmarks.beams[0].rotation.x = 0.85;
     const mats = landmarks.beams[0].parent?.userData?.beamMats;
-    if (mats) { mats[0].opacity = 0.62; mats[1].opacity = 0.88; }
+    if (mats) {
+      mats[0].uniforms.uOpacity.value = 0.58;
+      mats[1].uniforms.uOpacity.value = 0.42;
+    }
   }
   updateParticles(particles, now / 1000, game.night, body, game.weather);
   updateFireflies(fireflies, now / 1000, game.night, body);
   updateLife(life, now / 1000, game.night, body);
-  if (shot === 'cover') life.birds.forEach((b) => { b.mesh.visible = false; });
+  if (shot === 'cover') {
+    life.birds.forEach((b, i) => {
+      b.mesh.visible = i < 6;
+      if (i < 6) {
+        b.mesh.scale.setScalar(3.4 + (i % 3) * 0.28);
+        b.mesh.rotation.set(0.02, 0.35 + i * 0.04, (i % 2 === 0 ? 0.18 : -0.14));
+        b.wing.rotation.z = i % 2 === 0 ? 0.55 : -0.42;
+        b.mesh.position.set(238 + i * 2.0, 64 + (i % 3) * 1.3, 208 + i * 1.2);
+      }
+    });
+  }
   if (((now / 80) | 0) % 3 === 0) updateScatter(scatter, now / 1000);
   updateNpcMeshes(npcs, now / 1000);
   if (shot === 'night') {
     const nia = npcs.find((n) => n.id === 'nia');
-    if (nia) nia.mesh.rotation.y = Math.atan2(camera.position.x - nia.x, camera.position.z - nia.z) + Math.PI - 0.42;
+    if (nia) nia.mesh.rotation.y = Math.atan2(camera.position.x - nia.x, camera.position.z - nia.z) - 0.28;
   }
   if (game.night < 0.5) {
     const nia = npcs.find((n) => n.id === 'nia');
     if (nia) nia.mesh.visible = false;
   }
-  gps.visible = shot !== 'night';
+  gps.visible = !shot;
   rebuildGps();
   renderPost(post, scene, camera, game.night, game.golden);
   drawHud(ui, game);
@@ -472,14 +498,69 @@ if (shot) applyShot(game, shot);
 if (shot === 'night') {
   const nia = npcs.find((n) => n.id === 'nia');
   if (nia) {
-    nia.x = 515.15; nia.z = 426.55; nia.hidden = false;
-    nia.mesh.rotation.y = Math.atan2(512.6 - nia.x, 418.6 - nia.z) - 0.35;
+    nia.x = 513.35; nia.z = 422.55; nia.hidden = false;
+    nia.mesh.scale.setScalar(1.62);
+    nia.mesh.rotation.y = Math.atan2(508.4 - nia.x, 412.6 - nia.z) - 0.28;
   }
 }
-if (shot && game.shotCam) hideScatterNear(scatter, game.shotCam.x, game.shotCam.z, 18);
+if (shot && game.shotCam) hideScatterNear(scatter, game.shotCam.x, game.shotCam.z, shot === 'cover' ? 28 : 18);
+if (shot === 'cover') {
+  const frameTree = (x, z, s) => {
+    const tree = new THREE.Group();
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28 * s, 0.42 * s, 3.2 * s, 6), new THREE.MeshStandardMaterial({ color: 0x6b4326, roughness: 0.8 }));
+    trunk.position.y = 1.6 * s;
+    const crown = new THREE.Mesh(new THREE.SphereGeometry(2.35 * s, 10, 8), new THREE.MeshStandardMaterial({ color: 0x2a8a3c, roughness: 0.7 }));
+    crown.position.y = 3.9 * s;
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(1.45 * s, 8, 6), new THREE.MeshStandardMaterial({ color: 0x1f7a38, roughness: 0.7 }));
+    cap.position.y = 5.15 * s;
+    tree.add(trunk, crown, cap);
+    tree.position.set(x, heightAt(x, z), z);
+    tree.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    scene.add(tree);
+  };
+  frameTree(154.8, 214.6, 1.55);
+  frameTree(152.4, 219.2, 1.25);
+}
+if (shot === 'cover' && game.shotCam) {
+  const sun = sunDirection(game.time);
+  const camX = game.shotCam.x;
+  const camZ = game.shotCam.z;
+  landmarks.root.traverse((obj) => {
+    if (!obj.userData.ridgeTree) return;
+    const world = obj.getWorldPosition(new THREE.Vector3());
+    const dx = world.x - camX;
+    const dz = world.z - camZ;
+    const dist = Math.hypot(dx, dz) || 1;
+    const align = (dx / dist) * sun.x + (dz / dist) * sun.z;
+    obj.visible = dist > 36 && align < 0.72;
+  });
+  scatter.traverse((obj) => {
+    if (!obj.isInstancedMesh) return;
+    const dummy = new THREE.Object3D();
+    const mat = new THREE.Matrix4();
+    for (let i = 0; i < obj.count; i += 1) {
+      obj.getMatrixAt(i, mat);
+      dummy.matrix.copy(mat);
+      dummy.matrix.decompose(dummy.position, dummy.quaternion, dummy.scale);
+      const dx = dummy.position.x - camX;
+      const dz = dummy.position.z - camZ;
+      const dist = Math.hypot(dx, dz) || 1;
+      const align = (dx / dist) * sun.x + (dz / dist) * sun.z;
+      if (align > 0.78 && dist < 90) {
+        dummy.scale.setScalar(0.001);
+        dummy.updateMatrix();
+        obj.setMatrixAt(i, dummy.matrix);
+      }
+    }
+    obj.instanceMatrix.needsUpdate = true;
+  });
+}
+const shotFill = new THREE.PointLight(0xffd2a0, 0, 14, 1.6);
+scene.add(shotFill);
 const heroLamp = new THREE.PointLight(0xffe2b0, 0, 18, 2);
 scene.add(heroLamp);
 requestAnimationFrame(frame);
+window.__heightAt = heightAt;
 window.__sunward = {
   state() {
     return {
