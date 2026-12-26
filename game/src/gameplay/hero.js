@@ -111,6 +111,12 @@ export function poseHero(hero, pose) {
     hero.legL.rotation.x = 0.35;
     hero.legR.rotation.x = 0.15;
     hero.cape.rotation.x = 0.7;
+  } else if (pose === 'ride') {
+    hero.armL.rotation.x = -0.55;
+    hero.armR.rotation.x = -0.55;
+    hero.legL.rotation.x = 0.85;
+    hero.legR.rotation.x = 0.85;
+    hero.cape.rotation.x = 0.35;
   } else if (pose === 'talk') {
     hero.armL.rotation.x = -0.15;
     hero.armR.rotation.x = 0.2;

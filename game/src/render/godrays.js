@@ -1,30 +1,26 @@
-// Additive sun shafts that lift golden-hour and dawn shots without extra shadow cost.
+// Soft radial sun glow. Distance fog carries the atmosphere; no flat shaft planes.
 
 import * as THREE from 'three';
+import { sunGlowTexture } from './textures.js';
 
 export function createGodRays() {
+  const mat = new THREE.SpriteMaterial({
+    map: sunGlowTexture(),
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    opacity: 0.55,
+  });
+  const sprite = new THREE.Sprite(mat);
+  sprite.scale.set(28, 28, 1);
   const root = new THREE.Group();
-  const shafts = [];
-  for (let i = 0; i < 6; i += 1) {
-    const mat = new THREE.MeshBasicMaterial({
-      color: 0xffe2a8, transparent: true, opacity: 0, depthWrite: false,
-      blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-    });
-    const mesh = new THREE.Mesh(new THREE.ConeGeometry(2.8 + i * 0.4, 70, 8, 1, true), mat);
-    mesh.rotation.x = Math.PI;
-    root.add(mesh);
-    shafts.push(mesh);
-  }
-  return { root, shafts };
+  root.add(sprite);
+  return { root, sprite };
 }
 
 export function updateGodRays(pack, camera, sunDir, night, weather, golden) {
-  const wet = weather === 'storm' ? 0.12 : weather === 'rain' ? 0.3 : 1;
-  const strength = Math.max(0, (1 - night) * wet * (0.07 + golden * 0.14));
-  pack.root.position.copy(camera.position).addScaledVector(sunDir, 16);
-  pack.root.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), sunDir.clone().normalize());
-  pack.shafts.forEach((mesh, i) => {
-    mesh.material.opacity = strength * (0.5 + (i % 3) * 0.1);
-    mesh.position.set((i - 2.5) * 4.4, 6, (i % 2) * 3);
-  });
+  const wet = weather === 'storm' ? 0.15 : weather === 'rain' ? 0.35 : 1;
+  pack.sprite.material.opacity = Math.max(0.08, (1 - night) * wet * (0.28 + golden * 0.35));
+  pack.sprite.position.copy(camera.position).addScaledVector(sunDir, 80);
+  pack.sprite.scale.setScalar(22 + golden * 10);
 }

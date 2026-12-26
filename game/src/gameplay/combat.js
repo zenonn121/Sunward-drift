@@ -34,22 +34,26 @@ function nameplate(text) {
 
 function minion(x, z, kind) {
   const g = new THREE.Group();
-  const body = new THREE.Mesh(
-    new THREE.CapsuleGeometry(0.34, 0.58, 3, 8),
-    new THREE.MeshStandardMaterial({
-      color: kind === 'wisp' ? 0xff6a32 : 0x4a2030,
-      emissive: kind === 'wisp' ? 0xff4a10 : 0x220810,
-      emissiveIntensity: 0.45,
-    }),
-  );
-  body.position.y = 0.82;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), new THREE.MeshStandardMaterial({ color: 0x2a1018 }));
-  head.position.y = 1.38;
-  g.add(body, head);
+  const hide = new THREE.MeshStandardMaterial({
+    color: kind === 'wisp' ? 0xc43a28 : 0x8a2030,
+    emissive: 0x4a1008,
+    emissiveIntensity: 0.25,
+  });
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 0.7, 3, 8), hide);
+  body.rotation.z = Math.PI / 2;
+  body.position.y = 0.7;
+  const head = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.42, 6), hide);
+  head.rotation.z = -Math.PI / 2;
+  head.position.set(0.55, 0.78, 0);
+  const wingL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.04, 1.1), hide);
+  wingL.position.set(0, 0.85, 0.55);
+  const wingR = wingL.clone();
+  wingR.position.z = -0.55;
+  g.add(body, head, wingL, wingR);
   const hp = bar();
   hp.position.y = 1.85;
   g.add(hp);
-  const plate = nameplate(kind === 'wisp' ? 'Ember Wisp' : 'Palace Guard');
+  const plate = nameplate(kind === 'wisp' ? 'Vault Wisp' : 'Vault Guardian');
   plate.position.y = 2.2;
   g.add(plate);
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
@@ -63,8 +67,8 @@ function minion(x, z, kind) {
 
 export function createCombat() {
   const foes = [
-    minion(392, 528, 'guard'), minion(410, 530, 'guard'), minion(400, 522, 'wisp'),
-    minion(386, 540, 'guard'), minion(414, 542, 'wisp'),
+    minion(392, 526, 'guard'), minion(408, 526, 'guard'), minion(400, 522, 'wisp'),
+    minion(388, 534, 'guard'), minion(412, 534, 'wisp'),
   ];
   const pulses = [];
   return {

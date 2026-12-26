@@ -7,52 +7,90 @@ function mat(color, extras = {}) {
   return new THREE.MeshStandardMaterial({ color, roughness: 0.4, metalness: 0.3, ...extras });
 }
 
+function batWing(side, membrane, bone) {
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0);
+  shape.lineTo(side * 2.2, 1.5);
+  shape.lineTo(side * 5.4, 0.35);
+  shape.lineTo(side * 4.6, -1.15);
+  shape.lineTo(side * 3.1, -0.35);
+  shape.lineTo(side * 2.2, -1.55);
+  shape.lineTo(side * 0.7, -0.55);
+  shape.lineTo(0, 0);
+  const wing = new THREE.Mesh(
+    new THREE.ShapeGeometry(shape),
+    new THREE.MeshStandardMaterial({ color: membrane, side: THREE.DoubleSide, roughness: 0.52 }),
+  );
+  wing.rotation.x = -Math.PI / 2;
+  const group = new THREE.Group();
+  group.add(wing);
+  for (const [len, yaw] of [[4.8, 0.08], [3.6, -0.28], [2.4, -0.62]]) {
+    const rib = new THREE.Mesh(new THREE.BoxGeometry(len, 0.07, 0.08), mat(bone));
+    rib.position.set(side * len * 0.48, 0.05, -0.15);
+    rib.rotation.y = side * yaw;
+    group.add(rib);
+  }
+  return group;
+}
+
 function dragonMesh(bodyColor, wingColor) {
   const g = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.95, 3.4, 5, 10), mat(bodyColor));
-  body.rotation.z = Math.PI / 2;
-  const belly = new THREE.Mesh(new THREE.CapsuleGeometry(0.62, 2.6, 4, 8), mat(0xf0c070));
-  belly.rotation.z = Math.PI / 2;
-  belly.position.y = -0.28;
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.48, 1.8, 8), mat(bodyColor));
-  neck.position.set(2.15, 0.7, 0);
-  neck.rotation.z = -0.7;
-  const head = new THREE.Mesh(new THREE.ConeGeometry(0.48, 1.35, 7), mat(wingColor));
-  head.rotation.z = -Math.PI / 2;
-  head.position.set(3.15, 1.15, 0);
-  const hornL = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.7, 5), mat(0xf0e0b0));
-  hornL.position.set(2.85, 1.7, 0.22);
-  hornL.rotation.z = -0.4;
+  for (let i = 0; i < 6; i += 1) {
+    const seg = new THREE.Mesh(new THREE.SphereGeometry(0.78 - i * 0.05, 12, 10), mat(bodyColor));
+    seg.position.set(0, 0.22, 1.35 - i * 0.7);
+    seg.scale.set(1.08, 0.82, 1.18);
+    g.add(seg);
+    const spine = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.46, 5), mat(wingColor));
+    spine.position.set(0, 0.86, 1.35 - i * 0.7);
+    g.add(spine);
+  }
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.44, 1.55, 8), mat(bodyColor));
+  neck.position.set(0, 0.95, 2.35);
+  neck.rotation.x = 0.85;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.46, 12, 10), mat(bodyColor));
+  head.position.set(0, 1.42, 3.15);
+  head.scale.set(0.9, 0.82, 1.25);
+  const snout = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.78, 6), mat(wingColor));
+  snout.rotation.x = Math.PI / 2;
+  snout.position.set(0, 1.28, 3.72);
+  const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffe08a }));
+  eyeL.position.set(0.22, 1.55, 3.28);
+  const eyeR = eyeL.clone();
+  eyeR.position.x = -0.22;
+  const hornL = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.9, 5), mat(0xf0e0b0));
+  hornL.position.set(0.2, 1.92, 2.9);
+  hornL.rotation.x = -0.45;
   const hornR = hornL.clone();
-  hornR.position.z = -0.22;
-  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.38, 2.6, 7), mat(bodyColor));
-  tail.rotation.z = Math.PI / 2;
-  tail.position.set(-2.8, 0.1, 0);
-  const wingL = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.1, 6.2), mat(wingColor, { side: THREE.DoubleSide }));
-  wingL.position.set(-0.2, 0.45, 3.1);
-  const wingR = wingL.clone();
-  wingR.position.z = -3.1;
-  const membraneL = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.04, 3.4), mat(0xc43a3a, { side: THREE.DoubleSide, transparent: true, opacity: 0.85 }));
-  membraneL.position.set(-0.1, 0.38, 2.1);
-  const membraneR = membraneL.clone();
-  membraneR.position.z = -2.1;
-  const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 1.1, 6), mat(wingColor));
-  legL.position.set(0.4, -0.85, 0.55);
-  const legR = legL.clone();
-  legR.position.z = -0.55;
-  g.add(body, belly, neck, head, hornL, hornR, tail, wingL, wingR, membraneL, membraneR, legL, legR);
-  g.userData.wings = [wingL, wingR, membraneL, membraneR];
+  hornR.position.x = -0.2;
+  const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.3, 2.9, 7), mat(bodyColor));
+  tail.rotation.x = Math.PI / 2;
+  tail.position.set(0, 0.08, -3.15);
+  const spade = new THREE.Mesh(new THREE.ConeGeometry(0.4, 0.75, 4), mat(wingColor));
+  spade.rotation.x = -Math.PI / 2;
+  spade.position.set(0, 0.08, -4.65);
+  const wingL = batWing(1, 0xc43a32, wingColor);
+  wingL.position.set(0.45, 0.5, 0.15);
+  const wingR = batWing(-1, 0xc43a32, wingColor);
+  wingR.position.set(-0.45, 0.5, 0.15);
+  const saddle = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.16, 0.78), mat(0x6a3a22));
+  saddle.position.set(0, 0.92, 0.2);
+  g.add(neck, head, snout, eyeL, eyeR, hornL, hornR, tail, spade, wingL, wingR, saddle);
+  g.userData.wings = [wingL, wingR];
+  g.userData.mouth = new THREE.Vector3(0, 1.25, 4.05);
   return g;
 }
 
 function craft(kind) {
   const g = new THREE.Group();
+  const visual = new THREE.Group();
+  visual.rotation.y = kind === 'dragon' ? 0 : -Math.PI / 2;
+  g.add(visual);
   if (kind === 'skimmer') {
-    const hull = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.42, 1.7), mat(0x2ec8e0, { emissive: 0x1a88a0, emissiveIntensity: 0.45 }));
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.42, 1.7), mat(0xf08a32, { emissive: 0xa04810, emissiveIntensity: 0.25 }));
     hull.position.y = 0.58;
-    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.55, 1.15), mat(0xf0d27a, { metalness: 0.4 }));
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.55, 1.15), mat(0xf4f0e4, { metalness: 0.35 }));
     cabin.position.set(-0.2, 1.0, 0);
-    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.62, 1.5, 8), mat(0xf0d27a));
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.62, 1.5, 8), mat(0xf4f0e4));
     nose.rotation.z = -Math.PI / 2;
     nose.position.set(2.4, 0.58, 0);
     const finL = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.08, 1.5), mat(0x1a88a0));
@@ -67,29 +105,52 @@ function craft(kind) {
     ring.position.y = 0.22;
     const glow = new THREE.PointLight(0x6ae8ff, 1.4, 12, 2);
     glow.position.y = 0.3;
-    g.add(hull, cabin, nose, finL, finR, ring, glow);
+    visual.add(hull, cabin, nose, finL, finR, ring, glow);
   } else if (kind === 'jet') {
-    const body = new THREE.Mesh(new THREE.ConeGeometry(0.72, 4.8, 10), mat(0xf4fbff, { metalness: 0.45, emissive: 0x88c8e8, emissiveIntensity: 0.25 }));
-    body.rotation.z = -Math.PI / 2;
-    const cockpit = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 8), mat(0x3ad0ff, { emissive: 0x1a88c8, emissiveIntensity: 0.6, transparent: true, opacity: 0.85 }));
-    cockpit.position.set(0.6, 0.35, 0);
-    const wing = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.1, 5.2), mat(0x2a78b8));
-    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.9, 0.1), mat(0x2a78b8));
-    tail.position.set(-2.0, 0.45, 0);
-    const engineL = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 1.1, 8), mat(0x3a4450, { metalness: 0.6 }));
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.55, 4.6, 10), mat(0xf7f1e4, { metalness: 0.28, emissive: 0x3a3428, emissiveIntensity: 0.18 }));
+    body.rotation.z = Math.PI / 2;
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.38, 1.3, 10), mat(0xf4f0e8, { metalness: 0.4 }));
+    nose.rotation.z = -Math.PI / 2;
+    nose.position.x = 2.9;
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.08, 0.18), mat(0xc43a32));
+    stripe.position.set(0.2, 0.42, 0);
+    const gold = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.06, 0.12), mat(0xf0d27a));
+    gold.position.set(0.1, 0.5, 0);
+    const canopy = new THREE.Mesh(
+      new THREE.SphereGeometry(0.42, 12, 8),
+      mat(0x3a88c8, { emissive: 0x1a5080, emissiveIntensity: 0.35, transparent: true, opacity: 0.72, metalness: 0.5 }),
+    );
+    canopy.scale.set(1.4, 0.7, 0.8);
+    canopy.position.set(0.7, 0.38, 0);
+    const wingShape = new THREE.Shape();
+    wingShape.moveTo(0.6, 0);
+    wingShape.lineTo(-1.4, 3.4);
+    wingShape.lineTo(-2.1, 3.2);
+    wingShape.lineTo(-0.8, 0);
+    const wingL = new THREE.Mesh(new THREE.ShapeGeometry(wingShape), mat(0xe8e0d4, { side: THREE.DoubleSide }));
+    wingL.rotation.x = -Math.PI / 2;
+    wingL.position.y = 0.02;
+    const wingR = wingL.clone();
+    wingR.scale.z = -1;
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.9, 0.08), mat(0xc43a32));
+    fin.position.set(-1.9, 0.5, 0);
+    const engineL = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.26, 1.3, 8), mat(0x3a4450, { metalness: 0.55 }));
     engineL.rotation.z = Math.PI / 2;
-    engineL.position.set(-1.7, 0, 0.7);
+    engineL.position.set(-1.6, -0.05, 0.85);
     const engineR = engineL.clone();
-    engineR.position.z = -0.7;
-    const trailL = new THREE.Mesh(new THREE.ConeGeometry(0.28, 4.6, 8), new THREE.MeshBasicMaterial({ color: 0x9af6ff, transparent: true, opacity: 0.9 }));
+    engineR.position.z = -0.85;
+    const trailL = new THREE.Mesh(new THREE.ConeGeometry(0.16, 3.8, 8), new THREE.MeshBasicMaterial({ color: 0x7af0ff, transparent: true, opacity: 0.88 }));
     trailL.rotation.z = Math.PI / 2;
-    trailL.position.set(-3.4, 0, 0.7);
+    trailL.position.set(-3.6, -0.05, 0.85);
     const trailR = trailL.clone();
-    trailR.position.z = -0.7;
-    g.add(body, cockpit, wing, tail, engineL, engineR, trailL, trailR);
+    trailR.material = new THREE.MeshBasicMaterial({ color: 0xffb060, transparent: true, opacity: 0.8 });
+    trailR.position.z = -0.85;
+    visual.add(body, nose, stripe, gold, canopy, wingL, wingR, fin, engineL, engineR, trailL, trailR);
     g.userData.trails = [trailL, trailR];
   } else {
-    g.add(dragonMesh(0xb42222, 0x2a0c0c));
+    const wyrm = dragonMesh(0xb42222, 0x2a0c0c);
+    visual.add(wyrm);
+    g.userData.wings = wyrm.userData.wings;
   }
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   return g;
@@ -143,7 +204,7 @@ export function updateVehicles(pack, input, yawCam, dt, t) {
     }
     if (v.group.userData.wings) {
       v.group.userData.wings.forEach((w, i) => {
-        w.rotation.x = Math.sin(t * (v.ridden ? 8 : 2) + i) * (v.ridden ? 0.48 : 0.12);
+        w.rotation.z = Math.sin(t * (v.ridden ? 8 : 2) + i) * (v.ridden ? 0.42 : 0.12) * (i ? -1 : 1);
       });
     }
   }
@@ -177,7 +238,7 @@ export function syncRider(hero, vehicle) {
   if (!vehicle) return;
   hero.x = vehicle.x;
   hero.z = vehicle.z;
-  hero.y = vehicle.y + (vehicle.kind === 'dragon' ? 1.15 : 0.6);
+  hero.y = vehicle.y + (vehicle.kind === 'dragon' ? 0.55 : 0.6);
   hero.yaw = vehicle.yaw;
 }
 

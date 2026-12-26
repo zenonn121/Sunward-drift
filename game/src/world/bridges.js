@@ -30,13 +30,13 @@ function span(ax, az, bx, bz, color, yOff = 1.2, glow = false) {
 
 export function buildBridges() {
   const root = new THREE.Group();
-  root.add(span(168, 430, 198, 230, 0xb8a888, 1.4));
+  root.add(span(148, 430, 198, 230, 0xb8a888, 1.4));
   root.add(span(198, 198, 292, 110, 0xd8e0ea, 2.2));
   root.add(span(198, 198, 118, 300, 0xd8b46a, 1.6));
   root.add(span(430, 200, 492, 248, 0x8a6aaa, 1.8));
   root.add(span(492, 248, 530, 300, 0x4ad0ff, 3.4, true));
-  root.add(span(372, 492, 400, 530, 0xe8d7a2, 1.5));
-  root.add(span(400, 530, 528, 438, 0xc4a46a, 1.7));
-  root.add(span(168, 468, 118, 300, 0xc4a46a, 1.5));
+  root.add(span(372, 492, 388, 512, 0xe8d7a2, 1.5));
+  root.add(span(412, 548, 528, 438, 0xc4a46a, 1.7));
+  root.add(span(140, 450, 118, 300, 0xc4a46a, 1.5));
   return root;
 }

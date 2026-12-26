@@ -45,9 +45,9 @@ const params = new URLSearchParams(location.search);
 const shot = params.get('shot');
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.15));
+renderer.setPixelRatio(1);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.type = THREE.BasicShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.NoToneMapping;
 renderer.toneMappingExposure = 1.08;
@@ -275,6 +275,26 @@ function interact() {
       audio.pickup();
     }
   }
+  if (Math.hypot(body.x - 538.5, body.z - 308.5) < 4.2) {
+    if (!game.inv.crafted.spell) {
+      game.inv.crafted.spell = true;
+      toast(ui, 'Starspire altar woke a longer solar pulse.');
+      grantXp(game.inv, 18);
+    } else toast(ui, 'The Starspire altar is already attuned.');
+    audio.ui();
+    return;
+  }
+  for (const chest of palace.chests || []) {
+    if (!chest.opened && Math.hypot(body.x - chest.x, body.z - chest.z) < 3.2) {
+      chest.opened = true;
+      chest.mesh.rotation.x = -0.4;
+      addItem(game.inv, 'coin', 12);
+      grantXp(game.inv, 10);
+      toast(ui, 'Sun-Vault chest opened.');
+      audio.pickup();
+      return;
+    }
+  }
   craftNow();
 }
 
@@ -421,7 +441,7 @@ function update(dt) {
   game.time = (game.time + dt * 0.0065) % 1;
   game.weather = updateWeather(game.weatherState, dt, game.time);
   discover();
-  game.modeLabel = vehicles.active ? `${vehicles.active.kind}  ${Math.abs(vehicles.active.speed * 3.2).toFixed(0)} km/h` : game.glider.active ? 'Gliding' : game.driving ? `Solar Rover  ${Math.abs(rover.speed * 3.2).toFixed(0)} km/h` : 'On foot';
+    game.modeLabel = vehicles.active ? `${vehicles.active.kind === 'jet' ? 'sun-kite' : vehicles.active.kind === 'dragon' ? 'sky-wyrm' : vehicles.active.kind}  ${Math.abs(vehicles.active.speed * 3.2).toFixed(0)} km/h` : game.glider.active ? 'Gliding' : game.driving ? `Solar Rover  ${Math.abs(rover.speed * 3.2).toFixed(0)} km/h` : 'On foot';
   audio.setEngine(Math.abs(rover.speed), game.driving);
   const npc = nearestNpc(npcs, actor().x, actor().z, game.night);
   const goal = objectiveOf(game.quests);
@@ -453,7 +473,7 @@ function frame(now) {
   hero.group.visible = !game.driving && vehicles.active?.kind !== 'jet' && vehicles.active?.kind !== 'skimmer';
   hero.group.position.set(hero.x, hero.y, hero.z);
   hero.group.rotation.y = hero.yaw;
-  hero.group.scale.setScalar(shot === 'cover' ? 2.28 : 1.28);
+  hero.group.scale.setScalar(shot === 'cover' ? 1.7 : shot === 'dragon' || shot === 'dragon-vista' ? 1.05 : 1.28);
   if (shot && hero.pose) poseHero(hero, hero.pose);
   rover.group.position.set(rover.x, rover.y, rover.z);
   rover.group.rotation.y = rover.yaw;
@@ -465,7 +485,7 @@ function frame(now) {
     bridges.visible = false;
     boss.active = true;
     boss.group.visible = true;
-    boss.group.scale.setScalar(2.45);
+    boss.group.scale.setScalar(1.9);
     boss.group.position.set(boss.x, boss.y, boss.z);
     boss.group.rotation.y = boss.yaw;
     combat.foes.forEach((f) => {
@@ -473,7 +493,7 @@ function frame(now) {
       f.plate.quaternion.copy(camera.quaternion);
     });
   }
-  if (shot === 'dragon' || shot === 'dragon-vista') vehicles.dragon.group.scale.setScalar(2.15);
+  if (shot === 'dragon' || shot === 'dragon-vista') vehicles.dragon.group.scale.setScalar(1.55);
   if (shot === 'neon' || shot === 'neon-flight') {
     vehicles.jet.group.scale.setScalar(1.7);
     fireflies.group.visible = false;
@@ -518,6 +538,16 @@ function frame(now) {
     shotFill.intensity = 12.4;
     shotFill.distance = 26;
     shotFill.color.set(0xffc888);
+  } else if (shot === 'boss' || shot === 'boss-battle') {
+    shotFill.position.set(400, heightAt(400, 536) + 6, 528);
+    shotFill.intensity = 8;
+    shotFill.distance = 28;
+    shotFill.color.set(0xffc888);
+  } else if (shot === 'neon' || shot === 'neon-flight') {
+    shotFill.position.set(530, heightAt(530, 300) + 18, 292);
+    shotFill.intensity = 10;
+    shotFill.distance = 48;
+    shotFill.color.set(0xb8e8ff);
   } else if (shot === 'cover') {
     shotFill.position.set(168, heightAt(168, 468) + 4.2, 468);
     shotFill.intensity = 4.2;
@@ -542,7 +572,7 @@ function frame(now) {
   }
   updateParticles(particles, now / 1000, game.night, body, game.weather);
   updateFireflies(fireflies, now / 1000, game.night, body);
-  if (shot === 'neon' || shot === 'neon-flight') fireflies.group.visible = false;
+  if (shot === 'neon' || shot === 'neon-flight' || shot === 'boss' || shot === 'boss-battle') fireflies.group.visible = false;
   updateLife(life, now / 1000, game.night, body);
   if (shot === 'cover') {
     life.birds.forEach((b) => { b.mesh.visible = false; });
@@ -620,7 +650,7 @@ if (shot === 'night') {
     nia.mesh.rotation.y = Math.atan2(508.4 - nia.x, 412.6 - nia.z) - 0.28;
   }
 }
-if (shot && game.shotCam) hideScatterNear(scatter, game.shotCam.x, game.shotCam.z, shot === 'cover' || shot === 'vista' || shot === 'glider' ? 22 : 12);
+if (shot && game.shotCam) hideScatterNear(scatter, game.shotCam.x, game.shotCam.z, shot === 'cover' || shot === 'vista' || shot === 'glider' ? 22 : shot === 'boss' || shot === 'boss-battle' || shot === 'neon' || shot === 'neon-flight' ? 28 : 12);
 const contactMat = new THREE.MeshBasicMaterial({ color: 0x1a140e, transparent: true, opacity: 0.28, depthWrite: false });
 const heroContact = new THREE.Mesh(new THREE.CircleGeometry(0.85, 18), contactMat);
 heroContact.rotation.x = -Math.PI / 2;

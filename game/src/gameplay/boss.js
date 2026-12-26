@@ -1,11 +1,11 @@
-// Obsidian-Crimson Wyrm boss: phases, flame sweep, fireballs and a top health bar state.
+// Sunvault Wyrm boss: phases, vault flare, fireballs and a top health bar state.
 
 import * as THREE from 'three';
 import { heightAt } from '../world/terrain.js';
 import { dragonMesh } from './vehicles.js';
 
 export function createBoss() {
-  const group = dragonMesh(0x6a1018, 0x1a080c);
+  const group = dragonMesh(0xe24a32, 0x8a2418);
   group.scale.setScalar(2.05);
   group.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   const y = heightAt(400, 536) + 3.2;
@@ -25,22 +25,26 @@ export function dressBossShot(boss, scene) {
   boss.active = true;
   boss.dead = false;
   boss.hp = 148;
-  boss.phaseName = 'FLAME SWEEP';
+  boss.phaseName = 'VAULT FLARE';
   boss.group.visible = true;
-  boss.group.scale.setScalar(2.45);
+  boss.group.scale.setScalar(1.9);
+  if (boss.wingL) boss.wingL.rotation.z = 0.62;
+  if (boss.wingR) boss.wingR.rotation.z = -0.62;
   boss.yaw = Math.PI;
   boss.group.position.set(boss.x, boss.y, boss.z);
   boss.group.rotation.y = boss.yaw;
-  for (let i = 0; i < 11; i += 1) {
+  const mouthX = boss.x + Math.sin(boss.yaw) * 7.4;
+  const mouthZ = boss.z + Math.cos(boss.yaw) * 7.4;
+  for (let i = 0; i < 12; i += 1) {
     const mesh = new THREE.Mesh(
-      new THREE.SphereGeometry(0.48 + (i % 3) * 0.1, 8, 6),
-      new THREE.MeshBasicMaterial({ color: i % 2 ? 0xff6a22 : 0xffc44a }),
+      new THREE.SphereGeometry(0.22 + (i % 3) * 0.1, 8, 6),
+      new THREE.MeshBasicMaterial({ color: [0xfff1a0, 0xffb040, 0xff6a22, 0xff3a18][i % 4] }),
     );
-    const t = 0.18 + i * 0.09;
+    const dist = 1.4 + i * 0.42;
     mesh.position.set(
-      boss.x + Math.sin(boss.yaw) * (3.2 + i * 1.05) + ((i % 3) - 1) * 0.55,
-      boss.y + 1.4 - t * 0.25,
-      boss.z + Math.cos(boss.yaw) * (3.2 + i * 1.05),
+      mouthX + Math.sin(boss.yaw) * dist + Math.sin(i * 1.9) * 1.05,
+      boss.y + 0.15 - (i % 4) * 0.12,
+      mouthZ + Math.cos(boss.yaw) * dist + Math.cos(i * 1.2) * 0.7,
     );
     scene.add(mesh);
     boss.shots.push({ mesh, x: mesh.position.x, y: mesh.position.y, z: mesh.position.z, yaw: boss.yaw, life: 99 });
@@ -60,12 +64,12 @@ export function updateBoss(boss, hero, combat, scene, dt, t, camera) {
   }
   boss.group.visible = true;
   boss.phase = boss.hp > 140 ? 1 : boss.hp > 70 ? 2 : 3;
-  boss.phaseName = boss.phase === 1 ? 'FLAME SWEEP' : boss.phase === 2 ? 'EMBER RAIN' : 'CRIMSON DIVE';
+  boss.phaseName = boss.phase === 1 ? 'VAULT FLARE' : boss.phase === 2 ? 'RUNE RAIN' : 'COIL DIVE';
   boss.yaw = Math.atan2(hero.x - boss.x, hero.z - boss.z);
   boss.group.position.set(boss.x, boss.y + Math.sin(t * 1.4) * 0.4, boss.z);
   boss.group.rotation.y = boss.yaw;
-  if (boss.wingL) boss.wingL.rotation.x = Math.sin(t * 6) * 0.4;
-  if (boss.wingR) boss.wingR.rotation.x = -Math.sin(t * 6) * 0.4;
+  if (boss.wingL) boss.wingL.rotation.z = Math.sin(t * 6) * 0.38;
+  if (boss.wingR) boss.wingR.rotation.z = -Math.sin(t * 6) * 0.38;
   boss.cool -= dt;
   if (boss.cool <= 0) {
     boss.cool = boss.phase === 3 ? 0.7 : 1.15;
@@ -73,11 +77,19 @@ export function updateBoss(boss, hero, combat, scene, dt, t, camera) {
     for (let i = 0; i < n; i += 1) {
       const spread = (i - (n - 1) / 2) * 0.16;
       const mesh = new THREE.Mesh(
-        new THREE.SphereGeometry(0.36, 8, 6),
-        new THREE.MeshBasicMaterial({ color: 0xff6a22 }),
+        new THREE.SphereGeometry(0.22 + (i % 3) * 0.1, 8, 6),
+        new THREE.MeshBasicMaterial({ color: [0xfff1a0, 0xff8a28, 0xff3a18][i % 3] }),
       );
       scene.add(mesh);
-      boss.shots.push({ mesh, x: boss.x, y: boss.y + 1.1, z: boss.z, yaw: boss.yaw + spread, life: 2.2 });
+      const mouth = 6.4;
+      boss.shots.push({
+        mesh,
+        x: boss.x + Math.sin(boss.yaw) * mouth,
+        y: boss.y + 2.2,
+        z: boss.z + Math.cos(boss.yaw) * mouth,
+        yaw: boss.yaw + spread,
+        life: 2.2,
+      });
     }
   }
   for (let i = boss.shots.length - 1; i >= 0; i -= 1) {

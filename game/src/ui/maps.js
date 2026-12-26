@@ -6,7 +6,7 @@ import { NPCS } from '../gameplay/npcs.js';
 const RGB = {
   water: [18, 108, 150], beach: [242, 214, 138], road: [156, 116, 72], snow: [242, 246, 252],
   volcano: [142, 58, 40], highland: [72, 158, 78], forest: [28, 128, 58], marsh: [58, 124, 100], meadow: [96, 176, 68],
-  desert: [220, 176, 72], crystal: [92, 64, 168], neon: [36, 48, 92], palace: [196, 164, 84],
+  desert: [220, 176, 72], crystal: [92, 64, 168], neon: [72, 120, 168], palace: [120, 96, 72],
 };
 
 function shadeRgb(x, z, rgb) {

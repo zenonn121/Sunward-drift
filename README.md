@@ -4,7 +4,7 @@
 [![rank](https://make.fun/badge/best-open-world-game-20261224-0000/zenonn121/Sunward-drift/rank.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000)
 [![reward](https://make.fun/badge/best-open-world-game-20261224-0000/zenonn121/Sunward-drift/reward.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000)
 
-Sunward Drift is a 3D open-world adventure on the Aurelia Isles. Mina walks Solaria Capital, rides a hover-skimmer, flies an aero-fighter or a winged wyrm across emerald highlands, snow tundra, golden desert, twilight crystal forest and the sky-palace, then faces the Obsidian-Crimson Wyrm. Quests, NPCs, crafting, relics, combat, a journal, a fog-of-war map and a live GPS route are all local. World art is procedural; no network assets are loaded at runtime.
+Sunward Drift is a 3D open-world adventure on the Aurelia Isles. Mina walks Sunward Harbor, rides a hover-skimmer, flies a sun-kite or a sky-wyrm across emerald highlands, snow tundra, golden desert and twilight crystal forest, crafts at the Astral Starspire, and faces the Sunvault Wyrm in the Sunken Sun-Vault. Quests, NPCs, crafting, relics, combat, a journal, a fog-of-war map and a live GPS route are all local. World art is procedural; no network assets are loaded at runtime.
 
 ## Run it
 

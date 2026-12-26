@@ -8,7 +8,7 @@ export const SEA = 0.0;
 export const SEED = 20261224;
 
 export const LANDMARKS = [
-  { id: 'harbor', name: 'Solaria Capital', x: 168, z: 468, r: 46, region: 'Solaria Capital' },
+  { id: 'harbor', name: 'Sunward Harbor', x: 168, z: 468, r: 46, region: 'Sunward Harbor' },
   { id: 'windmill', name: 'Windmill Ridge', x: 198, z: 198, r: 32, region: 'Emerald Highlands' },
   { id: 'observatory', name: 'Cinderpeak Observatory', x: 338, z: 108, r: 30, region: 'Cinderpeak' },
   { id: 'canopy', name: 'Crystal Forest', x: 492, z: 248, r: 34, region: 'Twilight Crystal Forest' },
@@ -16,8 +16,8 @@ export const LANDMARKS = [
   { id: 'lighthouse', name: 'Glasswater Lighthouse', x: 528, z: 438, r: 28, region: 'Glasswater' },
   { id: 'forge', name: 'Emberkiln Forge', x: 430, z: 168, r: 30, region: 'Emberkiln' },
   { id: 'snow', name: 'Snowcrown Peak', x: 292, z: 78, r: 28, region: 'Snow Tundra' },
-  { id: 'neon', name: 'Kurogane Spire', x: 530, z: 300, r: 36, region: 'Astral Neon Spire' },
-  { id: 'palace', name: 'Sky Palace', x: 400, z: 530, r: 34, region: 'Sky-Palace Sanctuary' },
+  { id: 'neon', name: 'Astral Starspire', x: 530, z: 300, r: 36, region: 'Astral Starspire' },
+  { id: 'palace', name: 'Sunken Sun-Vault', x: 400, z: 530, r: 34, region: 'Sunken Sun-Vault' },
   { id: 'desert', name: 'Sunscar Dunes', x: 118, z: 300, r: 40, region: 'Golden Desert' },
 ];
 
