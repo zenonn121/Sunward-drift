@@ -8,20 +8,25 @@ export const SEA = 0.0;
 export const SEED = 20261224;
 
 export const LANDMARKS = [
-  { id: 'harbor', name: 'Solstice Harbor', x: 168, z: 468, r: 38, region: 'Harbor Coast' },
-  { id: 'windmill', name: 'Windmill Ridge', x: 198, z: 198, r: 32, region: 'Windmill Downs' },
+  { id: 'harbor', name: 'Solaria Capital', x: 168, z: 468, r: 46, region: 'Solaria Capital' },
+  { id: 'windmill', name: 'Windmill Ridge', x: 198, z: 198, r: 32, region: 'Emerald Highlands' },
   { id: 'observatory', name: 'Cinderpeak Observatory', x: 338, z: 108, r: 30, region: 'Cinderpeak' },
-  { id: 'canopy', name: 'Emerald Canopy', x: 492, z: 248, r: 34, region: 'Emerald Canopy' },
+  { id: 'canopy', name: 'Crystal Forest', x: 492, z: 248, r: 34, region: 'Twilight Crystal Forest' },
   { id: 'ruins', name: 'Tideglass Ruins', x: 372, z: 492, r: 32, region: 'Tideglass Shore' },
   { id: 'lighthouse', name: 'Glasswater Lighthouse', x: 528, z: 438, r: 28, region: 'Glasswater' },
   { id: 'forge', name: 'Emberkiln Forge', x: 430, z: 168, r: 30, region: 'Emberkiln' },
-  { id: 'snow', name: 'Snowcrown Peak', x: 292, z: 78, r: 28, region: 'Snowcrown' },
+  { id: 'snow', name: 'Snowcrown Peak', x: 292, z: 78, r: 28, region: 'Snow Tundra' },
+  { id: 'neon', name: 'Kurogane Spire', x: 530, z: 300, r: 36, region: 'Astral Neon Spire' },
+  { id: 'palace', name: 'Sky Palace', x: 400, z: 530, r: 34, region: 'Sky-Palace Sanctuary' },
+  { id: 'desert', name: 'Sunscar Dunes', x: 118, z: 300, r: 40, region: 'Golden Desert' },
 ];
 
 export const ROADS = [
   ['harbor', 'windmill'], ['windmill', 'observatory'], ['observatory', 'snow'],
   ['observatory', 'forge'], ['forge', 'canopy'], ['canopy', 'lighthouse'],
   ['lighthouse', 'ruins'], ['ruins', 'harbor'], ['windmill', 'canopy'],
+  ['harbor', 'desert'], ['desert', 'windmill'], ['canopy', 'neon'], ['neon', 'lighthouse'],
+  ['ruins', 'palace'], ['palace', 'lighthouse'],
 ];
 
 const byId = Object.fromEntries(LANDMARKS.map((l) => [l.id, l]));
@@ -96,12 +101,16 @@ export function biomeAt(x, z) {
   const h = heightAt(x, z);
   if (h < SEA + 0.05) return 'water';
   if (roadDistance(x, z) < 3.8) return 'road';
-  if (h > 32) return 'snow';
+  if (Math.hypot(x - 530, z - 300) < 42) return 'neon';
+  if (Math.hypot(x - 400, z - 530) < 40) return 'palace';
+  if (Math.hypot(x - 118, z - 300) < 70) return 'desert';
+  if (h > 32 || Math.hypot(x - 292, z - 78) < 48) return 'snow';
   if (Math.hypot(x - 430, z - 168) < 46 && h > 11) return 'volcano';
   if (h > 19) return 'highland';
   if (h < SEA + 1.55) return 'beach';
+  if (Math.hypot(x - 492, z - 248) < 88) return 'crystal';
   const m = moistureAt(x, z);
-  if (Math.hypot(x - 492, z - 248) < 82 || m > 0.60) return 'forest';
+  if (m > 0.60) return 'forest';
   if (Math.hypot(x - 372, z - 492) < 48) return 'marsh';
   return 'meadow';
 }
@@ -118,10 +127,14 @@ export function biomeColor(x, z) {
     case 'water': c = [0.08, 0.38, 0.52]; break;
     case 'beach': c = [0.96, 0.86, 0.58]; break;
     case 'road': c = [0.62, 0.46, 0.28]; break;
-    case 'snow': c = [0.94, 0.96, 0.99]; break;
-    case 'volcano': c = [0.34, 0.16, 0.12]; break;
-    case 'highland': c = [0.62, 0.56, 0.34]; break;
-    case 'forest': c = [0.12, 0.46 + n * 0.1, 0.22]; break;
+    case 'snow': c = [0.96, 0.98, 1.0]; break;
+    case 'volcano': c = [0.42, 0.16, 0.12]; break;
+    case 'highland': c = [0.22, 0.72, 0.28]; break;
+    case 'forest': c = [0.10, 0.52 + n * 0.1, 0.22]; break;
+    case 'crystal': c = [0.42, 0.22, 0.72]; break;
+    case 'desert': c = [0.92, 0.72, 0.28]; break;
+    case 'neon': c = [0.14, 0.16, 0.32]; break;
+    case 'palace': c = [0.82, 0.68, 0.36]; break;
     case 'marsh': c = [0.26, 0.50, 0.40]; break;
     default: c = [0.42 + n * 0.1, 0.68 + n * 0.04, 0.26];
   }

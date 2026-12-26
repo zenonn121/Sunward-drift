@@ -2,7 +2,7 @@
 
 export function createInventory() {
   return {
-    items: { spark: 1, crate: 0, shard: 0, gear: 0, glassfin: 0, windcloth: 0, ember: 0, relic: 0 },
+    items: { spark: 1, crate: 0, shard: 0, gear: 0, glassfin: 0, windcloth: 0, ember: 0, relic: 0, coin: 0 },
     xp: 0,
     level: 1,
     crafted: { boost: false, glider: false, stamina: false },

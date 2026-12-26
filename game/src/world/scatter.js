@@ -20,16 +20,18 @@ function scatterPoints(kind, count, seed) {
     if (nearLandmark(x, z, kind === 'grass' || kind === 'flower' || kind === 'fern' ? 4 : 10)) continue;
     if (Math.hypot(x - 180, z - 500) < 16) continue;
     const s = 0.72 + hash2(i, 4, seed) * 0.7;
-    if (kind === 'broad' && (b === 'forest' || b === 'meadow' || b === 'marsh')) pts.push({ x, z, y: h, s });
-    if (kind === 'pine' && (b === 'highland' || b === 'snow' || b === 'forest')) pts.push({ x, z, y: h, s: s * 0.95 });
-    if (kind === 'palm' && b === 'beach') pts.push({ x, z, y: h, s: 0.85 + hash2(i, 5, seed) * 0.4 });
-    if (kind === 'rock' && (b === 'highland' || b === 'volcano' || b === 'snow' || b === 'beach' || b === 'meadow')) {
+    if (kind === 'broad' && (b === 'forest' || b === 'meadow' || b === 'marsh' || b === 'crystal' || b === 'highland')) pts.push({ x, z, y: h, s });
+    if (kind === 'pine' && (b === 'highland' || b === 'snow' || b === 'forest' || b === 'crystal')) pts.push({ x, z, y: h, s: s * 0.95 });
+    if (kind === 'palm' && (b === 'beach' || b === 'desert')) pts.push({ x, z, y: h, s: 0.85 + hash2(i, 5, seed) * 0.4 });
+    if (kind === 'rock' && (b === 'highland' || b === 'volcano' || b === 'snow' || b === 'beach' || b === 'meadow' || b === 'desert')) {
       pts.push({ x, z, y: h, s: 0.55 + hash2(i, 5, seed) * 0.9 });
     }
-    if (kind === 'flower' && (b === 'meadow' || b === 'forest')) pts.push({ x, z, y: h, s: 0.7 + hash2(i, 6, seed) * 0.5 });
-    if (kind === 'grass' && (b === 'meadow' || b === 'forest' || b === 'highland')) pts.push({ x, z, y: h, s: 0.7 + hash2(i, 7, seed) * 0.7 });
-    if (kind === 'bush' && (b === 'meadow' || b === 'forest' || b === 'marsh')) pts.push({ x, z, y: h, s: 0.7 + hash2(i, 8, seed) * 0.5 });
-    if (kind === 'fern' && (b === 'forest' || b === 'marsh')) pts.push({ x, z, y: h, s: 0.65 + hash2(i, 11, seed) * 0.45 });
+    if (kind === 'flower' && (b === 'meadow' || b === 'forest' || b === 'crystal' || b === 'palace')) pts.push({ x, z, y: h, s: 0.7 + hash2(i, 6, seed) * 0.5 });
+    if (kind === 'grass' && (b === 'meadow' || b === 'forest' || b === 'highland' || b === 'crystal')) pts.push({ x, z, y: h, s: 0.7 + hash2(i, 7, seed) * 0.7 });
+    if (kind === 'bush' && (b === 'meadow' || b === 'forest' || b === 'marsh' || b === 'crystal')) pts.push({ x, z, y: h, s: 0.7 + hash2(i, 8, seed) * 0.5 });
+    if (kind === 'fern' && (b === 'forest' || b === 'marsh' || b === 'crystal')) pts.push({ x, z, y: h, s: 0.65 + hash2(i, 11, seed) * 0.45 });
+    if (kind === 'crystal' && b === 'crystal') pts.push({ x, z, y: h, s: 0.8 + hash2(i, 12, seed) * 0.9 });
+    if (kind === 'cactus' && b === 'desert') pts.push({ x, z, y: h, s: 0.85 + hash2(i, 13, seed) * 0.5 });
   }
   return pts;
 }
@@ -73,9 +75,9 @@ export function buildScatter() {
   const leafDark = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.78 });
   const pineMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 });
   const palmMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.68 });
-  const broad = scatterPoints('broad', 700, 11);
-  const pine = scatterPoints('pine', 300, 19);
-  const palm = scatterPoints('palm', 100, 23);
+  const broad = scatterPoints('broad', 980, 11);
+  const pine = scatterPoints('pine', 420, 19);
+  const palm = scatterPoints('palm', 140, 23);
   const trunks = instanced(new THREE.CylinderGeometry(0.22, 0.36, 2.5, 7), trunkMat, broad, 1.25);
   const crowns = instanced(new THREE.SphereGeometry(1.9, 8, 6), leafMat, broad, 3.2);
   const caps = instanced(new THREE.SphereGeometry(1.28, 7, 5), leafDark, broad, 4.25);
@@ -95,14 +97,14 @@ export function buildScatter() {
   tint(palmTrunks, palm, [0.5, 0.34, 0.18], 0.06);
   tint(palmCrown, palm, [0.28, 0.68, 0.3], 0.12);
   group.add(palmTrunks, palmCrown);
-  const rocks = instanced(new THREE.DodecahedronGeometry(0.72, 0), new THREE.MeshStandardMaterial({ color: 0x7a726a, roughness: 0.95 }), scatterPoints('rock', 280, 29), 0.32);
-  const bushes = instanced(new THREE.SphereGeometry(0.72, 7, 5), new THREE.MeshStandardMaterial({ color: 0x3d8f3a, roughness: 0.85 }), scatterPoints('bush', 340, 37), 0.45);
-  const ferns = instanced(new THREE.ConeGeometry(0.42, 0.9, 5), new THREE.MeshStandardMaterial({ color: 0x2f7a3c, roughness: 0.82 }), scatterPoints('fern', 260, 53), 0.4);
+  const rocks = instanced(new THREE.DodecahedronGeometry(0.72, 0), new THREE.MeshStandardMaterial({ color: 0x7a726a, roughness: 0.95 }), scatterPoints('rock', 420, 29), 0.32);
+  const bushes = instanced(new THREE.SphereGeometry(0.72, 7, 5), new THREE.MeshStandardMaterial({ color: 0x3d8f3a, roughness: 0.85 }), scatterPoints('bush', 480, 37), 0.45);
+  const ferns = instanced(new THREE.ConeGeometry(0.42, 0.9, 5), new THREE.MeshStandardMaterial({ color: 0x2f7a3c, roughness: 0.82 }), scatterPoints('fern', 360, 53), 0.4);
   rocks.castShadow = false;
   bushes.castShadow = false;
   ferns.castShadow = false;
   group.add(rocks, bushes, ferns);
-  const blooms = scatterPoints('flower', 420, 47);
+  const blooms = scatterPoints('flower', 640, 47);
   const flowerColors = [0xff5d86, 0xffc43a, 0xff8a3a, 0xe85ad0, 0xf4f0e8];
   flowerColors.forEach((col, i) => {
     const slice = blooms.filter((_, n) => n % flowerColors.length === i);
@@ -110,7 +112,20 @@ export function buildScatter() {
     flowers.castShadow = false;
     group.add(flowers);
   });
-  const grassPts = scatterPoints('grass', 640, 61);
+  const crystals = scatterPoints('crystal', 220, 71);
+  const crystalMesh = instanced(
+    new THREE.OctahedronGeometry(1.15, 0),
+    new THREE.MeshStandardMaterial({ color: 0xb48cff, emissive: 0x6a3ad0, emissiveIntensity: 0.45, roughness: 0.28, metalness: 0.2 }),
+    crystals,
+    1.1,
+  );
+  crystalMesh.castShadow = false;
+  group.add(crystalMesh);
+  const cactus = scatterPoints('cactus', 160, 79);
+  const cactusMesh = instanced(new THREE.CylinderGeometry(0.28, 0.34, 2.8, 6), new THREE.MeshStandardMaterial({ color: 0x3d8a42, roughness: 0.8 }), cactus, 1.4);
+  cactusMesh.castShadow = false;
+  group.add(cactusMesh);
+  const grassPts = scatterPoints('grass', 1200, 61);
   const grass = instanced(
     new THREE.ConeGeometry(0.16, 1.05, 4),
     new THREE.MeshStandardMaterial({ color: 0x4eae48, roughness: 0.86 }),
