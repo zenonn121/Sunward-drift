@@ -56,10 +56,10 @@ export function questCatalog(q) {
 
 function chapterText(q) {
   const chapters = [
-    'Speak with Elder Sera at Solstice Harbor.',
+    'Speak with Elder Sera in Sunward Harbor.',
     'Carry the spark to Windmill Ridge.',
     'Wake the Tideglass Ruins, then climb Cinderpeak.',
-    'Light Glasswater, then face the Cinderpeak guardian.',
+    'Enter the Sunken Sun-Vault and face the Sunvault Wyrm.',
     'The Solstice Relay is complete.',
   ];
   return chapters[Math.min(q.chapter, 4)];
@@ -70,8 +70,8 @@ export function objectiveOf(q) {
     if (q.chapter <= 0) return { x: 168, z: 468, label: 'Elder Sera' };
     if (q.chapter === 1) return { x: 198, z: 198, label: 'Windmill Ridge' };
     if (q.chapter === 2) return q.puzzle.done ? { x: 338, z: 108, label: 'Cinderpeak Observatory' } : { x: 372, z: 492, label: 'Tideglass Ruins' };
-    if (q.chapter === 3) return { x: 528, z: 438, label: 'Glasswater Lighthouse' };
-    if (q.chapter === 4) return { x: 338, z: 108, label: 'Cinderpeak Guardian' };
+    if (q.chapter === 3) return { x: 400, z: 530, label: 'Sunken Sun-Vault' };
+    if (q.chapter === 4) return { x: 400, z: 530, label: 'Sunvault Wyrm' };
     return { x: 338, z: 108, label: 'Cinderpeak' };
   }
   const map = {

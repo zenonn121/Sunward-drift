@@ -15,28 +15,35 @@
   <div id="quest-card">
     <div class="kicker" id="quest-kicker">MAIN QUEST</div>
     <div id="quest-title">The Solstice Relay</div>
-    <div id="quest-detail">Speak with Elder Sera at Solstice Harbor.</div>
+    <div id="quest-detail">Speak with Elder Sera in Sunward Harbor.</div>
+    <div class="bar hp"><i id="hp-fill"></i></div>
+  </div>
+  <div id="boss-bar" hidden>
+    <div id="boss-name">Sunvault Wyrm</div>
+    <div class="bar"><i id="boss-fill"></i></div>
+    <div id="boss-phase">VAULT FLARE</div>
   </div>
   <div id="compass-bar"><span id="compass-label">N · Harbor</span></div>
   <div id="status-card">
     <div id="clock">07:12 · Golden hour</div>
     <div id="mode">On foot</div>
     <div id="level-line">Lv 1 · 0 XP</div>
+    <div id="coin-line">Coins 0</div>
     <div class="bar"><i id="stam-fill"></i></div>
   </div>
   <canvas id="minimap" width="196" height="196"></canvas>
-  <div id="prompt">WASD move · mouse look · E interact · F rover · G glider · Q quests · M map</div>
+  <div id="prompt">WASD · J slash · Q pulse · Shift dodge · 1 skimmer · 2 jet · 3 dragon · L quests · K journal · M map</div>
   <div id="banner"></div>
   <div id="toast"></div>
 </div>
 <div id="title">
   <p class="eyebrow">Aurelia Isles</p>
   <h1>Sunward Drift</h1>
-  <p>Mina carries the dawn spark across harbor, ridge, canopy, ruins and the ember forge. Walk, drive the Solar Rover, or glide the thermals.</p>
+  <p>Mina crosses Sunward Harbor, the Astral Starspire, five biomes and the Sunken Sun-Vault on skimmer, kite or wyrm.</p>
   <ul class="features">
-    <li>Eight landmarks and a fog-of-war map</li>
-    <li>Main relay plus side quests, crafting and relics</li>
-    <li>Day, night, rain and storm across the isles</li>
+    <li>Sunward Harbor, Astral Starspire, desert, snow, crystal forest and Sun-Vault</li>
+    <li>Hover-skimmer, sun-kite and rideable sky-wyrm</li>
+    <li>Slash, solar pulse, dodge, vault guardians and the Sunvault Wyrm</li>
   </ul>
   <button id="btn-new" type="button">Begin journey</button>
   <button id="btn-continue" type="button" hidden>Continue</button>

@@ -3,9 +3,10 @@
 const MAP = {
   KeyW: 'forward', ArrowUp: 'forward', KeyS: 'back', ArrowDown: 'back',
   KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
-  ShiftLeft: 'sprint', ShiftRight: 'sprint', Space: 'jump',
-  KeyE: 'use', KeyF: 'rover', KeyG: 'glider', KeyQ: 'quests', KeyM: 'map',
-  KeyI: 'inv', Escape: 'pause', KeyH: 'help', KeyP: 'photo', KeyC: 'craft', KeyJ: 'journal',
+  ControlLeft: 'sprint', ControlRight: 'sprint', Space: 'jump',
+  KeyE: 'use', KeyF: 'rover', KeyG: 'glider', KeyQ: 'pulse', KeyL: 'quests', KeyM: 'map',
+  KeyI: 'inv', Escape: 'pause', KeyH: 'help', KeyP: 'photo', KeyC: 'craft', KeyJ: 'slash', KeyK: 'journal',
+  Digit1: 'skimmer', Digit2: 'jet', Digit3: 'dragon', ShiftLeft: 'dodge', ShiftRight: 'dodge',
 };
 
 export function createInput(canvas) {

@@ -16,6 +16,11 @@ export function bindHud() {
     mode: document.getElementById('mode'),
     level: document.getElementById('level-line'),
     stam: document.getElementById('stam-fill'),
+    hp: document.getElementById('hp-fill'),
+    coins: document.getElementById('coin-line'),
+    bossBar: document.getElementById('boss-bar'),
+    bossFill: document.getElementById('boss-fill'),
+    bossPhase: document.getElementById('boss-phase'),
     prompt: document.getElementById('prompt'),
     toast: document.getElementById('toast'),
     banner: document.getElementById('banner'),
@@ -54,6 +59,14 @@ export function drawHud(ui, game) {
   ui.mode.textContent = game.modeLabel;
   ui.level.textContent = `Lv ${game.inv.level} · ${game.inv.xp} XP · Relics ${game.inv.items.relic || 0}/8`;
   ui.stam.style.width = `${game.hero.stamina}%`;
+  if (ui.hp) ui.hp.style.width = `${game.combat?.hp ?? 100}%`;
+  if (ui.coins) ui.coins.textContent = `Coins ${game.inv.items.coin || 0}`;
+  if (ui.bossBar) {
+    const boss = game.boss;
+    ui.bossBar.hidden = !boss || !boss.active || boss.dead;
+    if (boss && ui.bossFill) ui.bossFill.style.width = `${(boss.hp / boss.max) * 100}%`;
+    if (boss && ui.bossPhase) ui.bossPhase.textContent = boss.phaseName;
+  }
   ui.prompt.textContent = game.prompt;
   const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
   const idx = Math.round(((game.yaw % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) / (Math.PI / 4)) % 8;
